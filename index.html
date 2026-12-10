@@ -1814,7 +1814,75 @@
             el.apiKeyModal.classList.remove('flex');
         }
 
-        async function callGeminiImageAPI(contents, retries = 2) {
+
+            async function callGeminiImageAPI(contents, retries = 2) {
+
+                const activeModel = getActiveModel();
+                const activeQuality = getActiveQuality();
+
+                const payload = {
+                    contents,
+                    model: activeModel,
+                    quality: activeQuality
+                };
+
+                let lastError = null;
+
+                for (let attempt = 0; attempt <= retries; attempt++) {
+                    try {
+                        const response = await fetch("/api/gemini", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify(payload)
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            throw new Error(
+                                data?.error?.message ||
+                                data?.error ||
+                                `API Error (${response.status})`
+                            );
+                        }
+
+                        const parts =
+                            data?.candidates?.[0]?.content?.parts || [];
+
+                        for (const part of parts) {
+                            const inline = part.inlineData || part.inline_data;
+
+                            if (inline?.data) {
+                                const mimeType =
+                                    inline.mimeType ||
+                                    inline.mime_type ||
+                                    "image/png";
+
+                                return {
+                                    base64: inline.data,
+                                    mimeType,
+                                    dataUrl: `data:${mimeType};base64,${inline.data}`
+                                };
+                            }
+                        }
+
+                        throw new Error("No image returned by Gemini.");
+
+                    } catch (err) {
+                        lastError = err;
+
+                        if (attempt < retries) {
+                            await new Promise(resolve =>
+                                setTimeout(resolve, 1200 * Math.pow(2, attempt))
+                            );
+                        }
+                    }
+                }
+
+                throw lastError || new Error("Image generation failed.");
+            }
             const activeKey = getActiveApiKey();
             const activeModel = getActiveModel();
             const activeQuality = getActiveQuality();
