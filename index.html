@@ -1,0 +1,2758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitCheck AI — Virtual Fitting Room</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        studio: {
+                            50: '#fafafa',
+                            100: '#f4f4f5',
+                            200: '#e4e4e7',
+                            800: '#27272a',
+                            900: '#18181b',
+                            950: '#09090b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth scanning animation for AI generation loading state */
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(400%); }
+        }
+        .animate-scan {
+            animation: scanline 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        /* Hide scrollbar for clean horizontal lookbook scrolling */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Prevent text selection while dragging comparison slider */
+        .select-none-all {
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: pan-y;
+        }
+    </style>
+</head>
+<body class="bg-studio-50 text-studio-900 font-sans antialiased min-h-screen flex flex-col selection:bg-studio-900 selection:text-white">
+
+    <!-- Toast Notification Container (Replaces alert/confirm) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+    <!-- Gemini API Key Settings Modal -->
+    <div id="apikey-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-studio-200">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-studio-100">
+                <h3 class="font-semibold text-studio-900 flex items-center gap-2 text-sm sm:text-base">
+                    <svg class="w-4 h-4 text-studio-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                    Gemini API &amp; Quality Settings
+                </h3>
+                <button id="close-apikey-btn" type="button" class="p-2 rounded-full hover:bg-studio-100 text-studio-500 transition-colors" aria-label="Close API key settings">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="apikey-form" class="p-6 space-y-4">
+                <div>
+                    <label for="apikey-input" class="block text-xs font-semibold text-studio-700 mb-1.5">Your Paid GEMINI_API_KEY</label>
+                    <div class="relative">
+                        <input id="apikey-input" type="password" autocomplete="off" spellcheck="false" placeholder="AIzaSy..." class="w-full rounded-xl border border-studio-200 bg-studio-50 pl-3.5 pr-16 py-2.5 text-sm font-mono text-studio-900 placeholder:text-studio-400 focus:outline-none focus:ring-2 focus:ring-studio-900/15 focus:border-studio-900">
+                        <button id="toggle-apikey-visibility" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-medium text-studio-600 hover:text-studio-900 hover:bg-studio-200/70 transition-colors">
+                            Show
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-studio-500 mt-1.5 leading-relaxed">
+                        Stored only in your browser's local storage and sent directly to Google's Gemini API.
+                    </p>
+                </div>
+
+                <!-- Paid Key Model & Resolution Controls -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-studio-100">
+                    <div>
+                        <label for="model-select" class="block text-xs font-semibold text-studio-700 mb-1.5">Image Model</label>
+                        <select id="model-select" class="w-full rounded-xl border border-studio-200 bg-studio-50 px-3 py-2 text-xs font-medium text-studio-900 focus:outline-none focus:ring-2 focus:ring-studio-900/15 focus:border-studio-900">
+                            <option value="gemini-3.1-flash-image">3.1 Flash Image (Fast)</option>
+                            <option value="gemini-3-pro-image">3 Pro Image (Max Detail)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="quality-select" class="block text-xs font-semibold text-studio-700 mb-1.5">Output Resolution</label>
+                        <select id="quality-select" class="w-full rounded-xl border border-studio-200 bg-studio-50 px-3 py-2 text-xs font-medium text-studio-900 focus:outline-none focus:ring-2 focus:ring-studio-900/15 focus:border-studio-900">
+                            <option value="1K">1K Standard (Faster)</option>
+                            <option value="2K">2K Ultra Sharp (Paid Key)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button id="clear-apikey-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors">
+                        Remove Key
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="cancel-apikey-btn" type="button" class="px-4 py-2 rounded-xl border border-studio-200 bg-white text-studio-700 text-xs sm:text-sm font-medium hover:bg-studio-100 transition-colors">
+                            Cancel
+                        </button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-studio-900 text-white text-xs sm:text-sm font-medium hover:bg-studio-800 transition-colors shadow-xs">
+                            Save Settings
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Traffic & Usage Analytics Modal (Zero-Login Visitor Tracking) -->
+    <div id="traffic-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl border border-studio-200 flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-studio-100">
+                <div>
+                    <h3 class="font-semibold text-studio-900 flex items-center gap-2 text-sm sm:text-base">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Traffic &amp; Usage Records
+                    </h3>
+                    <p id="traffic-sync-status" class="text-[11px] text-studio-500 mt-0.5">Automatic anonymous tracking — no login required</p>
+                </div>
+                <button id="close-traffic-btn" type="button" class="p-2 rounded-full hover:bg-studio-100 text-studio-500 transition-colors" aria-label="Close traffic dashboard">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 overflow-y-auto">
+                <!-- Primary KPI Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="rounded-2xl bg-studio-50 border border-studio-200/80 p-3.5">
+                        <p class="text-[11px] font-medium text-studio-500">Unique Users</p>
+                        <p id="stat-unique-users" class="text-2xl font-bold text-studio-900 mt-1">0</p>
+                    </div>
+                    <div class="rounded-2xl bg-studio-50 border border-studio-200/80 p-3.5">
+                        <p class="text-[11px] font-medium text-studio-500">Total Visits</p>
+                        <p id="stat-total-visits" class="text-2xl font-bold text-studio-900 mt-1">0</p>
+                    </div>
+                    <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 p-3.5">
+                        <p class="text-[11px] font-medium text-emerald-700">Active (24h)</p>
+                        <p id="stat-active-today" class="text-2xl font-bold text-emerald-900 mt-1">0</p>
+                    </div>
+                    <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200/80 p-3.5">
+                        <p class="text-[11px] font-medium text-indigo-700">Total Try-Ons</p>
+                        <p id="stat-total-tryons" class="text-2xl font-bold text-indigo-900 mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Feature Usage & Device Split -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="rounded-2xl border border-studio-200/80 p-4 space-y-2.5">
+                        <p class="text-xs font-semibold text-studio-800">Feature Engagement</p>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-studio-600">Multi-Pose Generations</span>
+                            <span id="stat-total-poses" class="font-semibold text-studio-900">0</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="text-studio-600">Look Refinements</span>
+                            <span id="stat-total-refines" class="font-semibold text-studio-900">0</span>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-studio-200/80 p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold text-studio-800">Device Breakdown</p>
+                            <span id="stat-device-summary" class="text-[11px] text-studio-500">0% Mobile</span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-studio-100 overflow-hidden flex">
+                            <div id="stat-mobile-bar" class="h-full bg-studio-900 transition-all duration-500" style="width: 0%;"></div>
+                            <div id="stat-desktop-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%;"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px] text-studio-500">
+                            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-studio-900"></span>Mobile: <strong id="stat-mobile-count" class="text-studio-800">0</strong></span>
+                            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Desktop: <strong id="stat-desktop-count" class="text-studio-800">0</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7-Day Active Users Chart -->
+                <div class="rounded-2xl border border-studio-200/80 p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <p class="text-xs font-semibold text-studio-800">Last 7 Days Active Users</p>
+                        <span class="text-[11px] text-studio-500">Daily unique visitors</span>
+                    </div>
+                    <div id="traffic-7day-chart" class="grid grid-cols-7 gap-2 items-end h-28 pt-2">
+                        <!-- Dynamically populated bars -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-studio-50 border-t border-studio-100 flex flex-wrap items-center justify-between gap-2">
+                <button id="export-traffic-csv-btn" type="button" class="px-4 py-2 rounded-xl border border-studio-200 bg-white text-studio-800 text-xs font-semibold hover:bg-studio-100 transition-colors flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    Export CSV Record
+                </button>
+                <button id="done-traffic-btn" type="button" class="px-5 py-2 rounded-xl bg-studio-900 text-white text-xs sm:text-sm font-medium hover:bg-studio-800 transition-colors">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Camera Capture Modal -->
+    <div id="camera-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-studio-200">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-studio-100">
+                <h3 class="font-semibold text-studio-900 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-studio-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    Take Your Photo
+                </h3>
+                <button id="close-camera-btn" type="button" class="p-2 rounded-full hover:bg-studio-100 text-studio-500 transition-colors" aria-label="Close camera">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="relative bg-black aspect-[3/4] max-h-[60vh] w-full flex items-center justify-center overflow-hidden">
+                <video id="camera-video" autoplay playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
+                <div class="absolute inset-0 pointer-events-none border-[3px] border-white/20 rounded-2xl m-6"></div>
+            </div>
+            <div class="p-5 flex items-center justify-center gap-4 bg-studio-50">
+                <button id="cancel-camera-btn" type="button" class="px-5 py-2.5 rounded-xl border border-studio-200 bg-white text-studio-700 font-medium hover:bg-studio-100 transition-colors">
+                    Cancel
+                </button>
+                <button id="capture-photo-btn" type="button" class="px-6 py-2.5 rounded-xl bg-studio-900 text-white font-medium hover:bg-studio-800 transition-all shadow-md flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+                    Capture Photo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Photo Crop Modal -->
+    <div id="crop-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-studio-200 flex flex-col max-h-[92vh]">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-studio-100">
+                <div>
+                    <h3 id="crop-modal-title" class="font-semibold text-studio-900 flex items-center gap-2 text-sm sm:text-base">
+                        <svg class="w-4 h-4 text-studio-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 2v14a2 2 0 002 2h14M18 22V8a2 2 0 00-2-2H2"/></svg>
+                        <span id="crop-modal-title-text">Crop &amp; Adjust Photo</span>
+                    </h3>
+                    <p class="text-[11px] text-studio-500 mt-0.5">Drag corners to frame the subject or remove store screenshot UI</p>
+                </div>
+                <button id="close-crop-btn" type="button" class="p-2 rounded-full hover:bg-studio-100 text-studio-500 transition-colors" aria-label="Close cropper">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Aspect Ratio & Rotate Toolbar -->
+            <div class="px-5 py-2.5 bg-studio-50 border-b border-studio-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" class="crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors" data-aspect="free">Free</button>
+                    <button type="button" class="crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors" data-aspect="0.75">3:4 Portrait</button>
+                    <button type="button" class="crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors" data-aspect="0.8">4:5 Fashion</button>
+                    <button type="button" class="crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors" data-aspect="1">1:1 Square</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="crop-rotate-btn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9"/></svg>
+                        Rotate
+                    </button>
+                    <button id="crop-reset-btn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Crop Stage -->
+            <div class="relative flex-1 bg-studio-950 flex items-center justify-center p-4 sm:p-6 overflow-hidden min-h-[300px] sm:min-h-[380px] select-none" style="touch-action: none;">
+                <div id="crop-stage" class="relative inline-block max-w-full max-h-[55vh] overflow-hidden" style="touch-action: none;">
+                    <img id="crop-source-img" src="" alt="Image to crop" class="block max-w-full max-h-[55vh] w-auto h-auto pointer-events-none select-none">
+
+                    <!-- Interactive Selection Box -->
+                    <div id="crop-box" class="absolute border-2 border-white cursor-move" style="box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.58); touch-action: none;">
+                        <!-- Rule-of-thirds grid lines -->
+                        <div class="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3">
+                            <div class="border-r border-b border-white/30"></div>
+                            <div class="border-r border-b border-white/30"></div>
+                            <div class="border-b border-white/30"></div>
+                            <div class="border-r border-b border-white/30"></div>
+                            <div class="border-r border-b border-white/30"></div>
+                            <div class="border-b border-white/30"></div>
+                            <div class="border-r border-white/30"></div>
+                            <div class="border-r border-white/30"></div>
+                            <div></div>
+                        </div>
+
+                        <!-- Touch-friendly Corner Resize Handles -->
+                        <div data-handle="nw" class="crop-handle absolute -top-2.5 -left-2.5 w-6 h-6 flex items-center justify-center cursor-nwse-resize" style="touch-action: none;">
+                            <span class="w-3.5 h-3.5 rounded-full bg-white border-2 border-studio-900 shadow-md"></span>
+                        </div>
+                        <div data-handle="ne" class="crop-handle absolute -top-2.5 -right-2.5 w-6 h-6 flex items-center justify-center cursor-nesw-resize" style="touch-action: none;">
+                            <span class="w-3.5 h-3.5 rounded-full bg-white border-2 border-studio-900 shadow-md"></span>
+                        </div>
+                        <div data-handle="sw" class="crop-handle absolute -bottom-2.5 -left-2.5 w-6 h-6 flex items-center justify-center cursor-nesw-resize" style="touch-action: none;">
+                            <span class="w-3.5 h-3.5 rounded-full bg-white border-2 border-studio-900 shadow-md"></span>
+                        </div>
+                        <div data-handle="se" class="crop-handle absolute -bottom-2.5 -right-2.5 w-6 h-6 flex items-center justify-center cursor-nwse-resize" style="touch-action: none;">
+                            <span class="w-3.5 h-3.5 rounded-full bg-white border-2 border-studio-900 shadow-md"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-5 py-4 flex items-center justify-end gap-3 bg-studio-50 border-t border-studio-100">
+                <button id="cancel-crop-btn" type="button" class="px-4 py-2 rounded-xl border border-studio-200 bg-white text-studio-700 text-sm font-medium hover:bg-studio-100 transition-colors">
+                    Cancel
+                </button>
+                <button id="apply-crop-btn" type="button" class="px-5 py-2 rounded-xl bg-studio-900 text-white text-sm font-medium hover:bg-studio-800 transition-all shadow-sm flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    Apply Crop
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Item Picker & Magnifier Loupe Modal -->
+    <div id="pick-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-studio-200 flex flex-col max-h-[92vh]">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-studio-100">
+                <div>
+                    <h3 class="font-semibold text-studio-900 flex items-center gap-2 text-sm sm:text-base">
+                        <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zm0-11v6m-3-3h6"/></svg>
+                        <span>Pick Exact Item to Try On</span>
+                    </h3>
+                    <p class="text-[11px] text-studio-500 mt-0.5">Hover or drag to magnify, then tap the exact item (e.g., only the jacket, inner t-shirt, or watch)</p>
+                </div>
+                <button id="close-pick-btn" type="button" class="p-2 rounded-full hover:bg-studio-100 text-studio-500 transition-colors" aria-label="Close item picker">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Quick Item Label Pills -->
+            <div class="px-5 py-2.5 bg-studio-50 border-b border-studio-100 flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-medium text-studio-500 mr-1">What are you pointing at?</span>
+                <button type="button" class="pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors" data-label="Marked Item">Auto</button>
+                <button type="button" class="pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors" data-label="Outer Jacket / Coat">Jacket / Outer</button>
+                <button type="button" class="pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors" data-label="Inner T-Shirt / Shirt">Inner T-Shirt</button>
+                <button type="button" class="pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors" data-label="Pants / Jeans / Bottoms">Pants / Bottoms</button>
+                <button type="button" class="pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors" data-label="Watch / Accessory">Watch / Accessory</button>
+            </div>
+
+            <!-- Magnifier & Pin Stage -->
+            <div class="relative flex-1 bg-studio-950 flex items-center justify-center p-4 sm:p-6 overflow-hidden min-h-[300px] sm:min-h-[380px] select-none" style="touch-action: none;">
+                <div id="pick-stage" class="relative inline-block max-w-full max-h-[55vh] cursor-crosshair" style="touch-action: none;">
+                    <img id="pick-source-img" src="" alt="Select exact clothing item" class="block max-w-full max-h-[55vh] w-auto h-auto pointer-events-none select-none rounded-lg">
+
+                    <!-- Dropped Target Pin -->
+                    <div id="pick-pin" class="hidden absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-10">
+                        <span class="absolute inset-0 -m-3 rounded-full bg-rose-500/40 animate-ping"></span>
+                        <div class="relative w-8 h-8 rounded-full border-[3px] border-white bg-rose-600/85 shadow-lg flex items-center justify-center">
+                            <span class="w-2 h-2 rounded-full bg-white"></span>
+                        </div>
+                    </div>
+
+                    <!-- 2.5x Magnifier Loupe -->
+                    <div id="pick-loupe" class="hidden absolute w-28 h-28 rounded-full border-[3px] border-white shadow-2xl pointer-events-none z-20 overflow-hidden bg-studio-900" style="background-repeat: no-repeat;">
+                        <!-- Center Crosshair inside Loupe -->
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="w-full h-[1px] bg-rose-500/80"></div>
+                        </div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="h-full w-[1px] bg-rose-500/80"></div>
+                        </div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="w-3 h-3 rounded-full border-2 border-white shadow-sm"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-3 bg-studio-50 border-t border-studio-100">
+                <button id="clear-pick-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-studio-600 hover:text-studio-900 hover:bg-studio-200/60 transition-colors">
+                    Clear Pin (Try All)
+                </button>
+                <div class="flex items-center gap-2.5">
+                    <button id="cancel-pick-btn" type="button" class="px-4 py-2 rounded-xl border border-studio-200 bg-white text-studio-700 text-sm font-medium hover:bg-studio-100 transition-colors">
+                        Cancel
+                    </button>
+                    <button id="apply-pick-btn" type="button" class="px-5 py-2 rounded-xl bg-studio-900 text-white text-sm font-medium hover:bg-studio-800 transition-all shadow-sm flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        Use Selected Item
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Navigation -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-studio-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-studio-900 text-white flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-serif text-xl font-bold tracking-tight text-studio-900 leading-none">FitCheck <span class="italic font-normal text-studio-500">AI</span></h1>
+                    <p class="text-[11px] text-studio-500 font-medium tracking-wide uppercase mt-0.5">Virtual Try-On Studio</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="hidden md:flex items-center gap-1.5 text-xs text-studio-500 bg-studio-100 px-3 py-1.5 rounded-full">
+                    <kbd class="font-mono font-semibold text-studio-800 bg-white px-1.5 py-0.5 rounded border border-studio-200 shadow-2xs">Ctrl+V</kbd>
+                    <span>Paste any clothing screenshot anywhere</span>
+                </div>
+                <button id="open-traffic-btn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-studio-700 bg-studio-100 hover:bg-studio-200/80 transition-colors flex items-center gap-1.5" title="View anonymous visitor & usage traffic">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    <span>Traffic</span>
+                    <span id="header-traffic-count" class="px-1.5 py-0.5 rounded-md bg-white text-studio-900 text-[11px] font-semibold border border-studio-200/80">1</span>
+                </button>
+                <button id="open-apikey-btn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-studio-700 bg-studio-100 hover:bg-studio-200/80 transition-colors flex items-center gap-1.5" title="Configure your GEMINI_API_KEY">
+                    <span id="apikey-status-dot" class="w-2 h-2 rounded-full bg-studio-400"></span>
+                    <span id="apikey-btn-label">API Key</span>
+                </button>
+                <button id="reset-all-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-studio-600 hover:text-studio-900 hover:bg-studio-100 transition-colors flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>Start Over</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- LEFT COLUMN: Inputs & Controls -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+
+                <!-- Step 1 & 2 Upload Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4">
+
+                    <!-- CARD 1: Your Real Photo -->
+                    <div class="bg-white rounded-2xl border border-studio-200/90 shadow-sm p-4 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-studio-900 text-white text-xs font-semibold flex items-center justify-center">1</span>
+                                <h2 class="font-semibold text-sm text-studio-900">Your Photo</h2>
+                            </div>
+                            <button id="open-camera-btn" type="button" class="text-xs font-medium text-studio-600 hover:text-studio-900 bg-studio-100 hover:bg-studio-200/70 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                Camera
+                            </button>
+                        </div>
+
+                        <!-- Dropzone for Person Photo -->
+                        <div id="person-dropzone" class="relative group flex-1 min-h-[220px] rounded-xl border-2 border-dashed border-studio-200 hover:border-studio-400 bg-studio-50/70 transition-all cursor-pointer overflow-hidden flex flex-col items-center justify-center text-center p-4">
+                            <input id="person-input" type="file" accept="image/*" class="hidden">
+
+                            <!-- Empty State -->
+                            <div id="person-empty" class="flex flex-col items-center gap-2 pointer-events-none">
+                                <div class="w-11 h-11 rounded-full bg-white shadow-xs border border-studio-200 flex items-center justify-center text-studio-500 group-hover:scale-105 transition-transform">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold text-studio-800">Upload your photo</p>
+                                    <p class="text-[11px] text-studio-500 mt-0.5">Clear front-facing pose works best</p>
+                                </div>
+                            </div>
+
+                            <!-- Preview State -->
+                            <img id="person-preview" src="" alt="Your uploaded photo" class="hidden absolute inset-0 w-full h-full object-cover">
+                            <button id="person-crop-btn" type="button" class="hidden absolute top-2 left-2 px-2.5 py-1.5 rounded-full bg-black/70 hover:bg-black text-white text-[11px] font-medium backdrop-blur-xs transition-colors z-10 flex items-center gap-1" aria-label="Crop your photo">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 2v14a2 2 0 002 2h14M18 22V8a2 2 0 00-2-2H2"/></svg>
+                                Crop
+                            </button>
+                            <button id="person-clear-btn" type="button" class="hidden absolute top-2 right-2 p-1.5 rounded-full bg-black/65 hover:bg-black text-white backdrop-blur-xs transition-colors z-10" aria-label="Remove your photo">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- CARD 2: Clothing Picture / Screenshot -->
+                    <div class="bg-white rounded-2xl border border-studio-200/90 shadow-sm p-4 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-studio-900 text-white text-xs font-semibold flex items-center justify-center">2</span>
+                                <h2 class="font-semibold text-sm text-studio-900">Clothing Item</h2>
+                            </div>
+                            <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md">
+                                Photo / Screenshot
+                            </span>
+                        </div>
+
+                        <!-- Dropzone for Garment Photo -->
+                        <div id="garment-dropzone" class="relative group flex-1 min-h-[220px] rounded-xl border-2 border-dashed border-studio-200 hover:border-studio-400 bg-studio-50/70 transition-all cursor-pointer overflow-hidden flex flex-col items-center justify-center text-center p-4">
+                            <input id="garment-input" type="file" accept="image/*" class="hidden">
+
+                            <!-- Empty State -->
+                            <div id="garment-empty" class="flex flex-col items-center gap-2 pointer-events-none">
+                                <div class="w-11 h-11 rounded-full bg-white shadow-xs border border-studio-200 flex items-center justify-center text-studio-500 group-hover:scale-105 transition-transform">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-semibold text-studio-800">Upload or Paste (Ctrl+V)</p>
+                                    <p class="text-[11px] text-studio-500 mt-0.5">Clothing photo or store screenshot</p>
+                                </div>
+                            </div>
+
+                            <!-- Preview State -->
+                            <img id="garment-preview" src="" alt="Uploaded clothing item" class="hidden absolute inset-0 w-full h-full object-contain bg-studio-100/60 p-1">
+                            <div class="absolute top-2 left-2 flex items-center gap-1.5 z-10">
+                                <button id="garment-crop-btn" type="button" class="hidden px-2.5 py-1.5 rounded-full bg-black/70 hover:bg-black text-white text-[11px] font-medium backdrop-blur-xs transition-colors flex items-center gap-1" aria-label="Crop clothing photo">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 2v14a2 2 0 002 2h14M18 22V8a2 2 0 00-2-2H2"/></svg>
+                                    Crop
+                                </button>
+                                <button id="garment-pick-btn" type="button" class="hidden px-2.5 py-1.5 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white text-[11px] font-medium backdrop-blur-xs transition-colors flex items-center gap-1 shadow-xs" aria-label="Pick exact item to try on">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zm0-11v6m-3-3h6"/></svg>
+                                    Pick Item
+                                </button>
+                            </div>
+                            <button id="garment-clear-btn" type="button" class="hidden absolute top-2 right-2 p-1.5 rounded-full bg-black/65 hover:bg-black text-white backdrop-blur-xs transition-colors z-10" aria-label="Remove clothing photo">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                            <!-- Active Target Pin Indicator -->
+                            <div id="garment-pin-badge" class="hidden absolute bottom-2 inset-x-2 px-2.5 py-1.5 rounded-lg bg-studio-900/90 text-white text-[11px] font-medium backdrop-blur-xs z-10 flex items-center justify-between gap-2 shadow-md">
+                                <span class="flex items-center gap-1.5 truncate">
+                                    <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                                    <span id="garment-pin-badge-text" class="truncate">Only: Marked Item</span>
+                                </span>
+                                <button id="garment-pin-clear-btn" type="button" class="text-studio-300 hover:text-white shrink-0" aria-label="Clear selected item">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD 3: Fit & Styling Options -->
+                <div class="bg-white rounded-2xl border border-studio-200/90 shadow-sm p-5 flex flex-col gap-4">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-studio-900 text-white text-xs font-semibold flex items-center justify-center">3</span>
+                        <h2 class="font-semibold text-sm text-studio-900">Fit &amp; Styling Preferences</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="garment-category" class="block text-xs font-medium text-studio-600 mb-1.5">Clothing Type</label>
+                            <select id="garment-category" class="w-full rounded-xl border border-studio-200 bg-studio-50 px-3 py-2.5 text-sm text-studio-900 focus:outline-none focus:ring-2 focus:ring-studio-900/15 focus:border-studio-900 transition-all">
+                                <option value="auto" selected>Auto-detect from photo</option>
+                                <option value="top">Top / Shirt / T-Shirt / Kurta</option>
+                                <option value="outerwear">Jacket / Blazer / Hoodie</option>
+                                <option value="dress">Full Outfit / Dress / Suit / Saree</option>
+                                <option value="bottoms">Pants / Jeans / Skirt</option>
+                                <option value="accessory">Watch / Glasses / Accessory</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="fit-style" class="block text-xs font-medium text-studio-600 mb-1.5">Preferred Fit</label>
+                            <select id="fit-style" class="w-full rounded-xl border border-studio-200 bg-studio-50 px-3 py-2.5 text-sm text-studio-900 focus:outline-none focus:ring-2 focus:ring-studio-900/15 focus:border-studio-900 transition-all">
+                                <option value="natural" selected>True to Garment (Natural)</option>
+                                <option value="tailored">Slim / Tailored Fit</option>
+                                <option value="relaxed">Relaxed / Oversized Fit</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="custom-notes" class="block text-xs font-medium text-studio-600 mb-1.5">Optional Styling Note</label>
+                        <input id="custom-notes" type="text" placeholder="e.g., Tuck the shirt in, roll up sleeves, keep my original jeans..." class="w-full rounded-xl border border-studio-200 bg-studio-50 px-3.5 py-2.5 text-sm text-studio-900 placeholder:text-studio-400 focus:outline-none focus:ring-2 focus:ring-studio-900/15 focus:border-studio-900 transition-all">
+                    </div>
+
+                    <!-- Strict Face Lock Toggle -->
+                    <label for="face-lock-toggle" class="flex items-center justify-between gap-3 p-3 rounded-xl bg-studio-50 border border-studio-200/80 cursor-pointer select-none">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold text-studio-900">Strict Face Lock</p>
+                                <p class="text-[11px] text-studio-500">Keep your exact original face, hair &amp; expression untouched</p>
+                            </div>
+                        </div>
+                        <input id="face-lock-toggle" type="checkbox" checked class="w-4 h-4 accent-studio-900 rounded cursor-pointer shrink-0">
+                    </label>
+
+                    <!-- Exact Garment & Color Lock Toggle -->
+                    <label for="garment-lock-toggle" class="flex items-center justify-between gap-3 p-3 rounded-xl bg-studio-50 border border-studio-200/80 cursor-pointer select-none">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold text-studio-900">Exact Garment &amp; Color Lock</p>
+                                <p class="text-[11px] text-studio-500">Keep the product's exact color, print, pattern &amp; design as-is</p>
+                            </div>
+                        </div>
+                        <input id="garment-lock-toggle" type="checkbox" checked class="w-4 h-4 accent-studio-900 rounded cursor-pointer shrink-0">
+                    </label>
+
+                    <!-- Primary Action Button -->
+                    <button id="try-on-btn" type="button" disabled class="w-full py-3.5 px-6 rounded-xl bg-studio-900 text-white font-semibold text-sm shadow-md hover:bg-studio-800 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100 transition-all flex items-center justify-center gap-2.5 mt-1">
+                        <svg id="try-on-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                        <span id="try-on-btn-text">Try On This Outfit</span>
+                    </button>
+                </div>
+
+                <!-- Helpful Tips Card -->
+                <div class="bg-studio-100/80 rounded-2xl p-4 border border-studio-200/70 text-xs text-studio-600 space-y-1.5">
+                    <p class="font-semibold text-studio-800 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-studio-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Tips for the most realistic preview
+                    </p>
+                    <ul class="list-disc list-inside space-y-1 text-studio-600 pl-0.5">
+                        <li>Use the <strong>Pick Item</strong> magnifier if a model wears multiple items (like a jacket, inner t-shirt &amp; watch) to try only one item.</li>
+                        <li>Use the <strong>Crop</strong> button to frame yourself cleanly or cut out shopping app menus and prices.</li>
+                        <li>Upload any clothing photo or press <strong>Ctrl+V</strong> anywhere to paste a shopping screenshot.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Virtual Fitting Room Stage -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                <div class="bg-white rounded-3xl border border-studio-200/90 shadow-sm overflow-hidden flex flex-col">
+
+                    <!-- Stage Header Toolbar -->
+                    <div class="px-5 py-3.5 border-b border-studio-100 flex flex-wrap items-center justify-between gap-3 bg-white">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <h2 class="font-semibold text-sm text-studio-900">Fitting Room Mirror</h2>
+                        </div>
+
+                        <!-- View Mode Switcher (Visible when result exists) -->
+                        <div id="result-toolbar" class="hidden items-center gap-2 flex-wrap">
+                            <div class="inline-flex rounded-xl bg-studio-100 p-1 text-xs font-medium">
+                                <button id="mode-single-btn" type="button" class="px-3 py-1 rounded-lg bg-white text-studio-900 shadow-2xs transition-all">
+                                    Result
+                                </button>
+                                <button id="mode-compare-btn" type="button" class="px-3 py-1 rounded-lg text-studio-600 hover:text-studio-900 transition-all">
+                                    Before / After
+                                </button>
+                                <button id="mode-poses-btn" type="button" class="px-3 py-1 rounded-lg text-studio-600 hover:text-studio-900 transition-all flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+                                    Poses
+                                </button>
+                            </div>
+                            <button id="download-btn" type="button" class="px-3 py-1.5 rounded-xl bg-studio-900 text-white text-xs font-medium hover:bg-studio-800 transition-colors flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                Save
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Main Preview Viewport -->
+                    <div class="relative w-full min-h-[420px] sm:min-h-[540px] bg-studio-100/70 flex items-center justify-center overflow-hidden">
+
+                        <!-- STATE 1: Empty Mirror State -->
+                        <div id="stage-empty" class="flex flex-col items-center justify-center text-center p-8 max-w-md">
+                            <div class="w-20 h-20 rounded-3xl bg-white shadow-sm border border-studio-200 flex items-center justify-center mb-5 text-studio-400">
+                                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                                </svg>
+                            </div>
+                            <h3 class="font-serif text-xl font-semibold text-studio-900">See it on you before you buy</h3>
+                            <p class="text-sm text-studio-500 mt-2 leading-relaxed">
+                                Upload your real photo on the left and add any clothing photo or screenshot. Our AI will drape the garment naturally onto you.
+                            </p>
+                        </div>
+
+                        <!-- STATE 2: Loading / Scanning State -->
+                        <div id="stage-loading" class="hidden absolute inset-0 bg-studio-950/90 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-6 text-white">
+                            <div class="relative w-48 h-64 rounded-2xl overflow-hidden border border-white/20 bg-white/5 mb-6 shadow-2xl">
+                                <img id="loading-bg-preview" src="" alt="" class="w-full h-full object-cover opacity-40 blur-[2px]">
+                                <!-- Animated Scanning Beam -->
+                                <div class="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-emerald-400/50 to-emerald-400/90 animate-scan border-b-2 border-emerald-300"></div>
+                            </div>
+                            <div class="flex items-center gap-2.5 mb-2">
+                                <svg class="animate-spin h-4 w-4 text-emerald-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <p id="loading-status-text" class="text-sm font-medium tracking-wide">Analyzing garment fabric &amp; cut...</p>
+                            </div>
+                            <p class="text-xs text-studio-400">This usually takes 8–15 seconds</p>
+                        </div>
+
+                        <!-- STATE 3: Single Result View -->
+                        <div id="stage-single" class="hidden w-full h-full flex items-center justify-center p-3 sm:p-5">
+                            <img id="result-image" src="" alt="Virtual Try-On Result" class="max-h-[580px] w-auto max-w-full rounded-2xl shadow-lg object-contain">
+                        </div>
+
+                        <!-- STATE 4: Interactive Before / After Comparison Slider -->
+                        <div id="stage-compare" class="hidden w-full h-full flex items-center justify-center p-3 sm:p-5">
+                            <div id="compare-container" class="relative max-h-[580px] w-full max-w-md aspect-[3/4] rounded-2xl overflow-hidden shadow-lg bg-studio-200 select-none-all cursor-ew-resize">
+                                <!-- After Image (Full Background) -->
+                                <img id="compare-after-img" src="" alt="After Try-On" class="absolute inset-0 w-full h-full object-cover pointer-events-none">
+                                <!-- Before Image (Clipped Overlay) -->
+                                <div id="compare-before-wrapper" class="absolute inset-0 overflow-hidden pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                                    <img id="compare-before-img" src="" alt="Original Photo" class="absolute inset-0 w-full h-full object-cover">
+                                </div>
+                                <!-- Labels -->
+                                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/60 text-white text-[11px] font-medium backdrop-blur-xs pointer-events-none">Original</span>
+                                <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-studio-900/80 text-white text-[11px] font-medium backdrop-blur-xs pointer-events-none">Try-On</span>
+                                <!-- Vertical Divider & Handle -->
+                                <div id="compare-divider" class="absolute inset-y-0 w-0.5 bg-white shadow-[0_0_10px_rgba(0,0,0,0.5)] pointer-events-none" style="left: 50%;">
+                                    <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-9 h-9 rounded-full bg-white text-studio-900 shadow-lg flex items-center justify-center border border-studio-200">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l-3 3 3 3m8-6l3 3-3 3"/></svg>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STATE 5: Multi-Pose & Different Angles Gallery -->
+                        <div id="stage-poses" class="hidden w-full h-full flex flex-col p-4 sm:p-5 gap-4">
+                            <!-- Controls Header inside Poses Tab -->
+                            <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-studio-200/90 p-3.5 shadow-2xs">
+                                <div>
+                                    <h3 class="font-semibold text-sm text-studio-900 flex items-center gap-1.5">
+                                        <span>Multi-Pose Angle Preview</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold">Same Face &amp; Expression</span>
+                                    </h3>
+                                    <p id="poses-status-text" class="text-[11px] text-studio-500 mt-0.5">Generate 3–5 natural poses in different angles with the exact same product.</p>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <!-- Pose Count Selector (3, 4, or 5 poses) -->
+                                    <div class="inline-flex rounded-xl bg-studio-100 p-1 text-xs font-medium">
+                                        <button type="button" class="pose-count-btn px-2.5 py-1 rounded-lg text-studio-600 hover:text-studio-900 transition-colors" data-count="3">3 Poses</button>
+                                        <button type="button" class="pose-count-btn px-2.5 py-1 rounded-lg bg-white text-studio-900 shadow-2xs transition-colors" data-count="4">4 Poses</button>
+                                        <button type="button" class="pose-count-btn px-2.5 py-1 rounded-lg text-studio-600 hover:text-studio-900 transition-colors" data-count="5">5 Poses</button>
+                                    </div>
+
+                                    <button id="generate-poses-btn" type="button" class="px-4 py-2 rounded-xl bg-studio-900 text-white text-xs font-semibold hover:bg-studio-800 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-1.5 shadow-xs">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+                                        <span id="generate-poses-btn-text">Generate Poses</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Empty / Intro Prompt before first pose generation -->
+                            <div id="poses-empty-state" class="flex-1 min-h-[340px] rounded-2xl border-2 border-dashed border-studio-200 bg-white/80 flex flex-col items-center justify-center text-center p-6">
+                                <div class="w-14 h-14 rounded-2xl bg-studio-100 border border-studio-200 flex items-center justify-center mb-3 text-studio-600">
+                                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                </div>
+                                <h4 class="font-serif text-lg font-semibold text-studio-900">See this outfit in different poses &amp; angles</h4>
+                                <p class="text-xs text-studio-500 mt-1.5 max-w-sm leading-relaxed">
+                                    Choose 3, 4, or 5 poses above and click <strong>Generate Poses</strong>. Your face, facial expression, and the exact clothing design stay locked across every angle.
+                                </p>
+                            </div>
+
+                            <!-- Generated Poses Grid -->
+                            <div id="poses-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <!-- Dynamically populated pose cards -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Multi-Turn Refinement Bar (Shown after a result is generated) -->
+                    <div id="refine-section" class="hidden border-t border-studio-100 bg-studio-50/70 p-4 sm:p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold text-studio-800 flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-studio-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                Refine This Look
+                            </p>
+                            <span class="text-[11px] text-studio-500">Adjust fit, styling, or lighting</span>
+                        </div>
+
+                        <!-- Quick Adjustment Chips -->
+                        <div class="flex flex-wrap gap-1.5">
+                            <button id="restore-face-chip" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 hover:border-emerald-400 text-xs font-medium text-emerald-800 transition-colors flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                Restore original face
+                            </button>
+                            <button id="restore-garment-chip" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 hover:border-indigo-400 text-xs font-medium text-indigo-800 transition-colors flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
+                                Restore original color &amp; design
+                            </button>
+                            <button type="button" class="refine-chip px-2.5 py-1 rounded-lg bg-white border border-studio-200 hover:border-studio-400 text-xs text-studio-700 transition-colors" data-prompt="Tuck the top neatly into the bottoms">Tuck in top</button>
+                            <button type="button" class="refine-chip px-2.5 py-1 rounded-lg bg-white border border-studio-200 hover:border-studio-400 text-xs text-studio-700 transition-colors" data-prompt="Make the garment fit slightly looser and more relaxed">Looser fit</button>
+                            <button type="button" class="refine-chip px-2.5 py-1 rounded-lg bg-white border border-studio-200 hover:border-studio-400 text-xs text-studio-700 transition-colors" data-prompt="Make the garment fit more tailored and slim">Slimmer fit</button>
+                            <button type="button" class="refine-chip px-2.5 py-1 rounded-lg bg-white border border-studio-200 hover:border-studio-400 text-xs text-studio-700 transition-colors" data-prompt="Match natural outdoor daylight lighting on the outfit">Natural daylight</button>
+                        </div>
+
+                        <!-- Custom Refine Form -->
+                        <form id="refine-form" class="flex gap-2">
+                            <input id="refine-input" type="text" placeholder="e.g., Roll up the sleeves, unbutton the collar, make it shorter..." class="flex-1 rounded-xl border border-studio-200 bg-white px-3.5 py-2 text-sm text-studio-900 placeholder:text-studio-400 focus:outline-none focus:ring-2 focus:ring-studio-900/15 focus:border-studio-900">
+                            <button id="refine-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-studio-900 text-white text-sm font-medium hover:bg-studio-800 transition-colors shrink-0">
+                                Apply
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Session Lookbook (History of Try-Ons) -->
+                <div id="lookbook-section" class="hidden bg-white rounded-2xl border border-studio-200/90 shadow-sm p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-semibold text-sm text-studio-900">Your Session Lookbook</h3>
+                        <span id="lookbook-count" class="text-xs text-studio-500">0 outfits</span>
+                    </div>
+                    <div id="lookbook-grid" class="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
+                        <!-- Dynamically populated thumbnails -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-studio-200/80 bg-white mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-studio-500">
+            <p>FitCheck AI — Preview clothes on your real photo before you buy.</p>
+            <p id="footer-traffic-summary">Photos are processed only for your current fitting session.</p>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * FitCheck AI - Virtual Clothing Try-On Application
+         * Uses Gemini 3.1 Flash Image (gemini-3.1-flash-image) for realistic
+         * image-to-image garment draping, strict face & garment preservation,
+         * interactive cropping, 2.5x magnifier item picking, and multi-pose angle generation.
+         */
+
+        // =========================================================================
+        // 1. APPLICATION STATE & CONFIGURATION
+        // =========================================================================
+        const apiKey = ""; // Injected automatically by the runtime environment
+        const API_KEY_STORAGE_KEY = "fitcheck_gemini_api_key";
+        const MODEL_STORAGE_KEY = "fitcheck_gemini_model";
+        const QUALITY_STORAGE_KEY = "fitcheck_gemini_quality";
+        const DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image";
+
+        function getActiveApiKey() {
+            try {
+                const saved = localStorage.getItem(API_KEY_STORAGE_KEY);
+                if (saved && saved.trim()) return saved.trim();
+            } catch (_) {}
+            return apiKey;
+        }
+
+        function getActiveModel() {
+            try {
+                const saved = localStorage.getItem(MODEL_STORAGE_KEY);
+                if (saved === "gemini-3.1-flash-image" || saved === "gemini-3-pro-image") return saved;
+            } catch (_) {}
+            return DEFAULT_IMAGE_MODEL;
+        }
+
+        function getActiveQuality() {
+            try {
+                const saved = localStorage.getItem(QUALITY_STORAGE_KEY);
+                if (saved === "1K" || saved === "2K") return saved;
+            } catch (_) {}
+            return "1K";
+        }
+
+        const POSE_DEFINITIONS = [
+            {
+                id: 'angle-right-34',
+                title: 'Front-Right 3/4 Angle',
+                badge: '45° Right',
+                instruction: 'Turn the person\'s body slightly 35–45 degrees to the right (3/4 front-right angle) while their head and eyes turn naturally back toward the camera, showing the right-side drape, sleeve/shoulder fit, and silhouette of the outfit.'
+            },
+            {
+                id: 'angle-left-34',
+                title: 'Front-Left 3/4 Angle',
+                badge: '45° Left',
+                instruction: 'Turn the person\'s body slightly 35–45 degrees to the left (3/4 front-left angle) with one hand resting naturally near their pocket or hip, head facing toward the camera, showing the left-side drape and contours of the outfit.'
+            },
+            {
+                id: 'side-lookback',
+                title: 'Side Profile Look-Back',
+                badge: 'Side View',
+                instruction: 'Show the person from a natural side-profile angle (about 75–85 degrees turned) looking gently back over their shoulder toward the camera so their exact face and expression remain clearly visible, showcasing the side fit and length of the outfit.'
+            },
+            {
+                id: 'walking-step',
+                title: 'Natural Walking Step',
+                badge: 'In Motion',
+                instruction: 'Show the person taking a relaxed, candid mid-stride step slightly angled toward the camera so the fabric moves and drapes naturally in motion, keeping the exact same face and facial expression.'
+            },
+            {
+                id: 'relaxed-stance',
+                title: 'Relaxed Confidence Stance',
+                badge: 'Full Fit',
+                instruction: 'Show the person standing in a relaxed editorial fashion stance with weight shifted slightly onto one leg, shoulders angled gently, arms relaxed at their sides or lightly folded, clearly displaying the full front cut, hemline, and proportions of the outfit.'
+            }
+        ];
+
+        const state = {
+            person: null,           // { dataUrl, base64, mimeType }
+            garment: null,          // { dataUrl, base64, mimeType }
+            garmentPin: null,       // { xNorm, yNorm, label }
+            currentResult: null,    // { dataUrl, base64, mimeType }
+            viewMode: 'single',     // 'single' | 'compare' | 'poses'
+            isGenerating: false,
+            isGeneratingPoses: false,
+            poseCount: 4,
+            poses: [],              // [{ id, title, badge, status: 'loading'|'done'|'error', dataUrl, base64, mimeType }]
+            lookbook: [],           // [{ id, dataUrl, base64, mimeType, personDataUrl, timestamp, label, poses }]
+            activeLookbookId: null,
+            cameraStream: null,
+            loadingInterval: null
+        };
+
+        // =========================================================================
+        // 2. DOM ELEMENT REFERENCES
+        // =========================================================================
+        const el = {
+            toastContainer: document.getElementById('toast-container'),
+
+            // Person Upload
+            personDropzone: document.getElementById('person-dropzone'),
+            personInput: document.getElementById('person-input'),
+            personEmpty: document.getElementById('person-empty'),
+            personPreview: document.getElementById('person-preview'),
+            personCropBtn: document.getElementById('person-crop-btn'),
+            personClearBtn: document.getElementById('person-clear-btn'),
+
+            // Garment Upload
+            garmentDropzone: document.getElementById('garment-dropzone'),
+            garmentInput: document.getElementById('garment-input'),
+            garmentEmpty: document.getElementById('garment-empty'),
+            garmentPreview: document.getElementById('garment-preview'),
+            garmentCropBtn: document.getElementById('garment-crop-btn'),
+            garmentPickBtn: document.getElementById('garment-pick-btn'),
+            garmentClearBtn: document.getElementById('garment-clear-btn'),
+            garmentPinBadge: document.getElementById('garment-pin-badge'),
+            garmentPinBadgeText: document.getElementById('garment-pin-badge-text'),
+            garmentPinClearBtn: document.getElementById('garment-pin-clear-btn'),
+
+            // Controls
+            garmentCategory: document.getElementById('garment-category'),
+            fitStyle: document.getElementById('fit-style'),
+            customNotes: document.getElementById('custom-notes'),
+            faceLockToggle: document.getElementById('face-lock-toggle'),
+            garmentLockToggle: document.getElementById('garment-lock-toggle'),
+            tryOnBtn: document.getElementById('try-on-btn'),
+            tryOnBtnText: document.getElementById('try-on-btn-text'),
+            resetAllBtn: document.getElementById('reset-all-btn'),
+
+            // API Key Modal
+            openApiKeyBtn: document.getElementById('open-apikey-btn'),
+            apiKeyStatusDot: document.getElementById('apikey-status-dot'),
+            apiKeyBtnLabel: document.getElementById('apikey-btn-label'),
+            apiKeyModal: document.getElementById('apikey-modal'),
+            closeApiKeyBtn: document.getElementById('close-apikey-btn'),
+            cancelApiKeyBtn: document.getElementById('cancel-apikey-btn'),
+            clearApiKeyBtn: document.getElementById('clear-apikey-btn'),
+            apiKeyForm: document.getElementById('apikey-form'),
+            apiKeyInput: document.getElementById('apikey-input'),
+            modelSelect: document.getElementById('model-select'),
+            qualitySelect: document.getElementById('quality-select'),
+            toggleApiKeyVisibility: document.getElementById('toggle-apikey-visibility'),
+
+            // Camera Modal
+            openCameraBtn: document.getElementById('open-camera-btn'),
+            cameraModal: document.getElementById('camera-modal'),
+            cameraVideo: document.getElementById('camera-video'),
+            closeCameraBtn: document.getElementById('close-camera-btn'),
+            cancelCameraBtn: document.getElementById('cancel-camera-btn'),
+            capturePhotoBtn: document.getElementById('capture-photo-btn'),
+
+            // Crop Modal
+            cropModal: document.getElementById('crop-modal'),
+            cropModalTitleText: document.getElementById('crop-modal-title-text'),
+            closeCropBtn: document.getElementById('close-crop-btn'),
+            cancelCropBtn: document.getElementById('cancel-crop-btn'),
+            applyCropBtn: document.getElementById('apply-crop-btn'),
+            cropRotateBtn: document.getElementById('crop-rotate-btn'),
+            cropResetBtn: document.getElementById('crop-reset-btn'),
+            cropAspectBtns: document.querySelectorAll('.crop-aspect-btn'),
+            cropStage: document.getElementById('crop-stage'),
+            cropSourceImg: document.getElementById('crop-source-img'),
+            cropBox: document.getElementById('crop-box'),
+            cropHandles: document.querySelectorAll('.crop-handle'),
+
+            // Pick Item & Magnifier Modal
+            pickModal: document.getElementById('pick-modal'),
+            closePickBtn: document.getElementById('close-pick-btn'),
+            cancelPickBtn: document.getElementById('cancel-pick-btn'),
+            clearPickBtn: document.getElementById('clear-pick-btn'),
+            applyPickBtn: document.getElementById('apply-pick-btn'),
+            pickLabelBtns: document.querySelectorAll('.pick-label-btn'),
+            pickStage: document.getElementById('pick-stage'),
+            pickSourceImg: document.getElementById('pick-source-img'),
+            pickPin: document.getElementById('pick-pin'),
+            pickLoupe: document.getElementById('pick-loupe'),
+
+            // Stage & Result
+            resultToolbar: document.getElementById('result-toolbar'),
+            modeSingleBtn: document.getElementById('mode-single-btn'),
+            modeCompareBtn: document.getElementById('mode-compare-btn'),
+            modePosesBtn: document.getElementById('mode-poses-btn'),
+            downloadBtn: document.getElementById('download-btn'),
+            stageEmpty: document.getElementById('stage-empty'),
+            stageLoading: document.getElementById('stage-loading'),
+            loadingBgPreview: document.getElementById('loading-bg-preview'),
+            loadingStatusText: document.getElementById('loading-status-text'),
+            stageSingle: document.getElementById('stage-single'),
+            resultImage: document.getElementById('result-image'),
+            stageCompare: document.getElementById('stage-compare'),
+            compareContainer: document.getElementById('compare-container'),
+            compareAfterImg: document.getElementById('compare-after-img'),
+            compareBeforeImg: document.getElementById('compare-before-img'),
+            compareBeforeWrapper: document.getElementById('compare-before-wrapper'),
+            compareDivider: document.getElementById('compare-divider'),
+
+            // Multi-Pose Gallery Stage
+            stagePoses: document.getElementById('stage-poses'),
+            posesStatusText: document.getElementById('poses-status-text'),
+            poseCountBtns: document.querySelectorAll('.pose-count-btn'),
+            generatePosesBtn: document.getElementById('generate-poses-btn'),
+            generatePosesBtnText: document.getElementById('generate-poses-btn-text'),
+            posesEmptyState: document.getElementById('poses-empty-state'),
+            posesGrid: document.getElementById('poses-grid'),
+
+            // Refinement
+            refineSection: document.getElementById('refine-section'),
+            restoreFaceChip: document.getElementById('restore-face-chip'),
+            restoreGarmentChip: document.getElementById('restore-garment-chip'),
+            refineChips: document.querySelectorAll('.refine-chip'),
+            refineForm: document.getElementById('refine-form'),
+            refineInput: document.getElementById('refine-input'),
+            refineSubmitBtn: document.getElementById('refine-submit-btn'),
+
+            // Lookbook
+            lookbookSection: document.getElementById('lookbook-section'),
+            lookbookCount: document.getElementById('lookbook-count'),
+            lookbookGrid: document.getElementById('lookbook-grid')
+        };
+
+        // =========================================================================
+        // 3. UTILITIES (TOASTS, IMAGE PROCESSING & PIN GUIDE)
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const colors = {
+                info: 'bg-studio-900 text-white border-studio-800',
+                success: 'bg-emerald-900 text-white border-emerald-700',
+                error: 'bg-rose-900 text-white border-rose-700'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            el.toastContainer.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', 'translate-y-2');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function processImageFile(file, maxDimension = 1600) {
+            return new Promise((resolve, reject) => {
+                if (!file || !file.type.startsWith('image/')) {
+                    reject(new Error('Please select a valid image file.'));
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let { width, height } = img;
+                        if (width > maxDimension || height > maxDimension) {
+                            const ratio = Math.min(maxDimension / width, maxDimension / height);
+                            width = Math.round(width * ratio);
+                            height = Math.round(height * ratio);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, width, height);
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        const mimeType = 'image/jpeg';
+                        const dataUrl = canvas.toDataURL(mimeType, 0.94);
+                        const base64 = dataUrl.split(',')[1];
+                        resolve({ dataUrl, base64, mimeType });
+                    };
+                    img.onerror = () => reject(new Error('Could not decode the image.'));
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => reject(new Error('Failed to read the image file.'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function createMarkedGarmentImage(garmentObj, pin) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.naturalWidth;
+                    canvas.height = img.naturalHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+
+                    const cx = pin.xNorm * canvas.width;
+                    const cy = pin.yNorm * canvas.height;
+                    const radius = Math.max(20, Math.min(canvas.width, canvas.height) * 0.048);
+
+                    // Outer dark halo
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+                    ctx.lineWidth = Math.max(4, radius * 0.24);
+                    ctx.stroke();
+
+                    // Bright magenta/red target ring
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#ff0044';
+                    ctx.lineWidth = Math.max(3.5, radius * 0.2);
+                    ctx.stroke();
+
+                    // White inner ring
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, radius * 0.55, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = Math.max(2, radius * 0.12);
+                    ctx.stroke();
+
+                    // Center dot
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, Math.max(5, radius * 0.22), 0, Math.PI * 2);
+                    ctx.fillStyle = '#ff0044';
+                    ctx.fill();
+
+                    const mimeType = 'image/jpeg';
+                    const dataUrl = canvas.toDataURL(mimeType, 0.92);
+                    resolve({ dataUrl, base64: dataUrl.split(',')[1], mimeType });
+                };
+                img.onerror = () => reject(new Error('Failed to build item marker guide.'));
+                img.src = garmentObj.dataUrl;
+            });
+        }
+
+        function updateTryOnButton() {
+            const ready = Boolean(state.person && state.garment && !state.isGenerating);
+            el.tryOnBtn.disabled = !ready;
+        }
+
+        function updateGarmentPinBadge() {
+            if (state.garment && state.garmentPin) {
+                el.garmentPinBadgeText.textContent = `Only: ${state.garmentPin.label}`;
+                el.garmentPinBadge.classList.remove('hidden');
+            } else {
+                el.garmentPinBadge.classList.add('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 4. UPLOAD, DRAG-DROP, CLIPBOARD PASTE & CAMERA
+        // =========================================================================
+        function setSlotImage(slot, imageObj) {
+            state[slot] = imageObj;
+            const previewEl = slot === 'person' ? el.personPreview : el.garmentPreview;
+            const emptyEl = slot === 'person' ? el.personEmpty : el.garmentEmpty;
+            const clearBtn = slot === 'person' ? el.personClearBtn : el.garmentClearBtn;
+            const cropBtn = slot === 'person' ? el.personCropBtn : el.garmentCropBtn;
+
+            previewEl.src = imageObj.dataUrl;
+            previewEl.classList.remove('hidden');
+            emptyEl.classList.add('hidden');
+            clearBtn.classList.remove('hidden');
+            cropBtn.classList.remove('hidden');
+
+            if (slot === 'garment') {
+                state.garmentPin = null;
+                el.garmentPickBtn.classList.remove('hidden');
+                updateGarmentPinBadge();
+            }
+
+            updateTryOnButton();
+        }
+
+        function clearSlotImage(slot) {
+            state[slot] = null;
+            const previewEl = slot === 'person' ? el.personPreview : el.garmentPreview;
+            const emptyEl = slot === 'person' ? el.personEmpty : el.garmentEmpty;
+            const clearBtn = slot === 'person' ? el.personClearBtn : el.garmentClearBtn;
+            const cropBtn = slot === 'person' ? el.personCropBtn : el.garmentCropBtn;
+            const inputEl = slot === 'person' ? el.personInput : el.garmentInput;
+
+            previewEl.src = '';
+            previewEl.classList.add('hidden');
+            emptyEl.classList.remove('hidden');
+            clearBtn.classList.add('hidden');
+            cropBtn.classList.add('hidden');
+            inputEl.value = '';
+
+            if (slot === 'garment') {
+                state.garmentPin = null;
+                el.garmentPickBtn.classList.add('hidden');
+                updateGarmentPinBadge();
+            }
+
+            updateTryOnButton();
+        }
+
+        function setupDropzone(dropzoneEl, inputEl, slot) {
+            dropzoneEl.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                inputEl.click();
+            });
+
+            inputEl.addEventListener('change', async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                    const processed = await processImageFile(file);
+                    setSlotImage(slot, processed);
+                    showToast(slot === 'person' ? 'Your photo is ready!' : 'Clothing item uploaded!', 'success');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            });
+
+            ['dragenter', 'dragover'].forEach((evt) => {
+                dropzoneEl.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    dropzoneEl.classList.add('border-studio-900', 'bg-studio-100');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach((evt) => {
+                dropzoneEl.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    dropzoneEl.classList.remove('border-studio-900', 'bg-studio-100');
+                });
+            });
+
+            dropzoneEl.addEventListener('drop', async (e) => {
+                const file = e.dataTransfer?.files?.[0];
+                if (!file) return;
+                try {
+                    const processed = await processImageFile(file);
+                    setSlotImage(slot, processed);
+                    showToast(slot === 'person' ? 'Your photo is ready!' : 'Clothing item added!', 'success');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            });
+        }
+
+        function setupClipboardPaste() {
+            window.addEventListener('paste', async (e) => {
+                const activeTag = document.activeElement?.tagName;
+                if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') {
+                    const hasImage = Array.from(e.clipboardData?.items || []).some((item) => item.type.startsWith('image/'));
+                    if (!hasImage) return;
+                }
+
+                const items = e.clipboardData?.items;
+                if (!items) return;
+
+                for (const item of items) {
+                    if (item.type.startsWith('image/')) {
+                        e.preventDefault();
+                        const file = item.getAsFile();
+                        if (!file) continue;
+                        try {
+                            const processed = await processImageFile(file);
+                            setSlotImage('garment', processed);
+                            showToast('Screenshot pasted into Clothing Item!', 'success');
+                        } catch (err) {
+                            showToast('Could not paste image from clipboard.', 'error');
+                        }
+                        break;
+                    }
+                }
+            });
+        }
+
+        async function openCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Camera is not supported in this browser.', 'error');
+                return;
+            }
+            try {
+                state.cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1440 } },
+                    audio: false
+                });
+                el.cameraVideo.srcObject = state.cameraStream;
+                el.cameraModal.classList.remove('hidden');
+                el.cameraModal.classList.add('flex');
+            } catch (err) {
+                showToast('Camera permission denied or unavailable.', 'error');
+            }
+        }
+
+        function closeCamera() {
+            if (state.cameraStream) {
+                state.cameraStream.getTracks().forEach((track) => track.stop());
+                state.cameraStream = null;
+            }
+            el.cameraVideo.srcObject = null;
+            el.cameraModal.classList.add('hidden');
+            el.cameraModal.classList.remove('flex');
+        }
+
+        function capturePhoto() {
+            const video = el.cameraVideo;
+            if (!video.videoWidth || !video.videoHeight) return;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+
+            // Un-mirror capture to match live selfie preview
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const mimeType = 'image/jpeg';
+            const dataUrl = canvas.toDataURL(mimeType, 0.94);
+            const base64 = dataUrl.split(',')[1];
+
+            setSlotImage('person', { dataUrl, base64, mimeType });
+            closeCamera();
+            showToast('Photo captured!', 'success');
+        }
+
+        // =========================================================================
+        // 5. INTERACTIVE PHOTO CROPPER (TOUCH & MOUSE)
+        // =========================================================================
+        const cropState = {
+            slot: null,
+            workingDataUrl: null,
+            aspect: null, // null = free, or width/height ratio
+            box: { x: 0, y: 0, w: 0, h: 0 },
+            stageW: 0,
+            stageH: 0,
+            dragMode: null, // 'move' | 'nw' | 'ne' | 'sw' | 'se'
+            startClientX: 0,
+            startClientY: 0,
+            startBox: null
+        };
+
+        function updateCropBoxUI() {
+            el.cropBox.style.left = `${cropState.box.x}px`;
+            el.cropBox.style.top = `${cropState.box.y}px`;
+            el.cropBox.style.width = `${cropState.box.w}px`;
+            el.cropBox.style.height = `${cropState.box.h}px`;
+        }
+
+        function initCropBox(aspect = null) {
+            const rect = el.cropSourceImg.getBoundingClientRect();
+            cropState.stageW = rect.width;
+            cropState.stageH = rect.height;
+            if (!cropState.stageW || !cropState.stageH) return;
+
+            const pad = Math.min(cropState.stageW, cropState.stageH) * 0.06;
+            let w = cropState.stageW - pad * 2;
+            let h = cropState.stageH - pad * 2;
+
+            if (aspect) {
+                if (w / h > aspect) {
+                    w = h * aspect;
+                } else {
+                    h = w / aspect;
+                }
+            }
+
+            cropState.box = {
+                x: (cropState.stageW - w) / 2,
+                y: (cropState.stageH - h) / 2,
+                w,
+                h
+            };
+            updateCropBoxUI();
+        }
+
+        function openCropModal(slot) {
+            const imgObj = state[slot];
+            if (!imgObj) return;
+            cropState.slot = slot;
+            cropState.workingDataUrl = imgObj.dataUrl;
+            cropState.aspect = null;
+
+            el.cropModalTitleText.textContent = slot === 'person' ? 'Crop Your Photo' : 'Crop Clothing Item';
+            el.cropAspectBtns.forEach((btn) => {
+                const isFree = btn.dataset.aspect === 'free';
+                btn.className = isFree
+                    ? 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors'
+                    : 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors';
+            });
+
+            el.cropModal.classList.remove('hidden');
+            el.cropModal.classList.add('flex');
+
+            el.cropSourceImg.onload = () => {
+                requestAnimationFrame(() => initCropBox(cropState.aspect));
+            };
+            el.cropSourceImg.src = cropState.workingDataUrl;
+        }
+
+        function closeCropModal() {
+            el.cropModal.classList.add('hidden');
+            el.cropModal.classList.remove('flex');
+            cropState.slot = null;
+            cropState.dragMode = null;
+        }
+
+        function rotateCropSource() {
+            if (!cropState.workingDataUrl) return;
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalHeight;
+                canvas.height = img.naturalWidth;
+                const ctx = canvas.getContext('2d');
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate(Math.PI / 2);
+                ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+                cropState.workingDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+                el.cropSourceImg.onload = () => {
+                    requestAnimationFrame(() => initCropBox(cropState.aspect));
+                };
+                el.cropSourceImg.src = cropState.workingDataUrl;
+            };
+            img.src = cropState.workingDataUrl;
+        }
+
+        function applyCrop() {
+            if (!cropState.slot || !cropState.stageW || !cropState.stageH) return;
+            const img = new Image();
+            img.onload = () => {
+                const scaleX = img.naturalWidth / cropState.stageW;
+                const scaleY = img.naturalHeight / cropState.stageH;
+
+                const sx = Math.max(0, Math.round(cropState.box.x * scaleX));
+                const sy = Math.max(0, Math.round(cropState.box.y * scaleY));
+                const sw = Math.max(20, Math.min(img.naturalWidth - sx, Math.round(cropState.box.w * scaleX)));
+                const sh = Math.max(20, Math.min(img.naturalHeight - sy, Math.round(cropState.box.h * scaleY)));
+
+                const maxDim = 1400;
+                let outW = sw;
+                let outH = sh;
+                if (outW > maxDim || outH > maxDim) {
+                    const r = Math.min(maxDim / outW, maxDim / outH);
+                    outW = Math.round(outW * r);
+                    outH = Math.round(outH * r);
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = outW;
+                canvas.height = outH;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, outW, outH);
+                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+
+                const mimeType = 'image/jpeg';
+                const dataUrl = canvas.toDataURL(mimeType, 0.94);
+                const base64 = dataUrl.split(',')[1];
+                const targetSlot = cropState.slot;
+
+                setSlotImage(targetSlot, { dataUrl, base64, mimeType });
+                closeCropModal();
+                showToast('Photo cropped successfully!', 'success');
+            };
+            img.src = cropState.workingDataUrl;
+        }
+
+        function setupCropperEvents() {
+            el.personCropBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openCropModal('person');
+            });
+            el.garmentCropBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openCropModal('garment');
+            });
+            el.closeCropBtn.addEventListener('click', closeCropModal);
+            el.cancelCropBtn.addEventListener('click', closeCropModal);
+            el.applyCropBtn.addEventListener('click', applyCrop);
+            el.cropRotateBtn.addEventListener('click', rotateCropSource);
+            el.cropResetBtn.addEventListener('click', () => {
+                if (!cropState.slot || !state[cropState.slot]) return;
+                cropState.workingDataUrl = state[cropState.slot].dataUrl;
+                cropState.aspect = null;
+                el.cropSourceImg.onload = () => requestAnimationFrame(() => initCropBox(null));
+                el.cropSourceImg.src = cropState.workingDataUrl;
+            });
+
+            el.cropAspectBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    cropState.aspect = btn.dataset.aspect === 'free' ? null : parseFloat(btn.dataset.aspect);
+                    el.cropAspectBtns.forEach((b) => {
+                        const active = b === btn;
+                        b.className = active
+                            ? 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors'
+                            : 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors';
+                    });
+                    initCropBox(cropState.aspect);
+                });
+            });
+
+            const startDrag = (clientX, clientY, mode) => {
+                const rect = el.cropSourceImg.getBoundingClientRect();
+                cropState.stageW = rect.width;
+                cropState.stageH = rect.height;
+                cropState.dragMode = mode;
+                cropState.startClientX = clientX;
+                cropState.startClientY = clientY;
+                cropState.startBox = { ...cropState.box };
+            };
+
+            el.cropBox.addEventListener('mousedown', (e) => {
+                const handle = e.target.closest('.crop-handle');
+                e.preventDefault();
+                startDrag(e.clientX, e.clientY, handle ? handle.dataset.handle : 'move');
+            });
+            el.cropBox.addEventListener('touchstart', (e) => {
+                const handle = e.target.closest('.crop-handle');
+                if (!e.touches[0]) return;
+                e.preventDefault();
+                startDrag(e.touches[0].clientX, e.touches[0].clientY, handle ? handle.dataset.handle : 'move');
+            }, { passive: false });
+
+            const onDragMove = (clientX, clientY) => {
+                if (!cropState.dragMode || !cropState.startBox) return;
+                const dx = clientX - cropState.startClientX;
+                const dy = clientY - cropState.startClientY;
+                const sb = cropState.startBox;
+                const minSize = 44;
+                const maxW = cropState.stageW;
+                const maxH = cropState.stageH;
+
+                if (cropState.dragMode === 'move') {
+                    cropState.box.x = Math.max(0, Math.min(maxW - sb.w, sb.x + dx));
+                    cropState.box.y = Math.max(0, Math.min(maxH - sb.h, sb.y + dy));
+                    updateCropBoxUI();
+                    return;
+                }
+
+                let { x, y, w, h } = sb;
+                const mode = cropState.dragMode;
+
+                if (mode.includes('e')) {
+                    w = Math.max(minSize, Math.min(maxW - x, sb.w + dx));
+                }
+                if (mode.includes('s')) {
+                    h = Math.max(minSize, Math.min(maxH - y, sb.h + dy));
+                }
+                if (mode.includes('w')) {
+                    const newX = Math.max(0, Math.min(sb.x + sb.w - minSize, sb.x + dx));
+                    w = sb.x + sb.w - newX;
+                    x = newX;
+                }
+                if (mode.includes('n')) {
+                    const newY = Math.max(0, Math.min(sb.y + sb.h - minSize, sb.y + dy));
+                    h = sb.y + sb.h - newY;
+                    y = newY;
+                }
+
+                if (cropState.aspect) {
+                    const aspect = cropState.aspect;
+                    if (w / h > aspect) {
+                        w = h * aspect;
+                    } else {
+                        h = w / aspect;
+                    }
+                    if (mode.includes('w')) x = sb.x + sb.w - w;
+                    if (mode.includes('n')) y = sb.y + sb.h - h;
+                    if (x < 0) { x = 0; w = Math.min(w, maxW); h = w / aspect; }
+                    if (y < 0) { y = 0; h = Math.min(h, maxH); w = h * aspect; }
+                    if (x + w > maxW) { w = maxW - x; h = w / aspect; }
+                    if (y + h > maxH) { h = maxH - y; w = h * aspect; }
+                }
+
+                cropState.box = { x, y, w, h };
+                updateCropBoxUI();
+            };
+
+            window.addEventListener('mousemove', (e) => onDragMove(e.clientX, e.clientY));
+            window.addEventListener('touchmove', (e) => {
+                if (cropState.dragMode && e.touches[0]) {
+                    e.preventDefault();
+                    onDragMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+
+            const endDrag = () => { cropState.dragMode = null; };
+            window.addEventListener('mouseup', endDrag);
+            window.addEventListener('touchend', endDrag);
+        }
+
+        // =========================================================================
+        // 6. INTERACTIVE ITEM PICKER & 2.5x MAGNIFIER LOUPE
+        // =========================================================================
+        const pickState = {
+            tempPin: null,   // { xNorm, yNorm }
+            label: 'Marked Item',
+            isTouching: false
+        };
+
+        function positionPickPin() {
+            if (!pickState.tempPin) {
+                el.pickPin.classList.add('hidden');
+                return;
+            }
+            el.pickPin.style.left = `${pickState.tempPin.xNorm * 100}%`;
+            el.pickPin.style.top = `${pickState.tempPin.yNorm * 100}%`;
+            el.pickPin.classList.remove('hidden');
+        }
+
+        function updateLoupeAt(clientX, clientY, isTouch = false) {
+            const rect = el.pickSourceImg.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+            const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
+
+            const zoom = 2.5;
+            const loupeSize = 112;
+            const bgW = rect.width * zoom;
+            const bgH = rect.height * zoom;
+            const bgX = -(relX * zoom - loupeSize / 2);
+            const bgY = -(relY * zoom - loupeSize / 2);
+
+            el.pickLoupe.style.backgroundImage = `url(${el.pickSourceImg.src})`;
+            el.pickLoupe.style.backgroundSize = `${bgW}px ${bgH}px`;
+            el.pickLoupe.style.backgroundPosition = `${bgX}px ${bgY}px`;
+
+            // Offset loupe above finger on touch, or slightly above cursor on desktop
+            const offsetY = isTouch ? -loupeSize - 24 : -loupeSize / 2;
+            const offsetX = isTouch ? -loupeSize / 2 : 18;
+            let left = relX + offsetX;
+            let top = relY + offsetY;
+
+            // Keep loupe roughly visible inside stage
+            if (left + loupeSize > rect.width + 20) left = relX - loupeSize - 18;
+            if (top < -20) top = relY + 20;
+
+            el.pickLoupe.style.left = `${left}px`;
+            el.pickLoupe.style.top = `${top}px`;
+            el.pickLoupe.classList.remove('hidden');
+
+            return { xNorm: relX / rect.width, yNorm: relY / rect.height };
+        }
+
+        function openPickModal() {
+            if (!state.garment) return;
+            pickState.tempPin = state.garmentPin ? { xNorm: state.garmentPin.xNorm, yNorm: state.garmentPin.yNorm } : null;
+            pickState.label = state.garmentPin ? state.garmentPin.label : 'Marked Item';
+
+            el.pickLabelBtns.forEach((btn) => {
+                const active = btn.dataset.label === pickState.label;
+                btn.className = active
+                    ? 'pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors'
+                    : 'pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors';
+            });
+
+            el.pickSourceImg.src = state.garment.dataUrl;
+            el.pickLoupe.classList.add('hidden');
+            positionPickPin();
+
+            el.pickModal.classList.remove('hidden');
+            el.pickModal.classList.add('flex');
+        }
+
+        function closePickModal() {
+            el.pickModal.classList.add('hidden');
+            el.pickModal.classList.remove('flex');
+            el.pickLoupe.classList.add('hidden');
+        }
+
+        function setupItemPickerEvents() {
+            el.garmentPickBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openPickModal();
+            });
+            el.garmentPinClearBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.garmentPin = null;
+                updateGarmentPinBadge();
+                showToast('Item pin cleared — will try on full garment.', 'info');
+            });
+
+            el.closePickBtn.addEventListener('click', closePickModal);
+            el.cancelPickBtn.addEventListener('click', closePickModal);
+
+            el.clearPickBtn.addEventListener('click', () => {
+                state.garmentPin = null;
+                pickState.tempPin = null;
+                updateGarmentPinBadge();
+                closePickModal();
+                showToast('Pin cleared — will try on the full clothing photo.', 'info');
+            });
+
+            el.pickLabelBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    pickState.label = btn.dataset.label;
+                    el.pickLabelBtns.forEach((b) => {
+                        const active = b === btn;
+                        b.className = active
+                            ? 'pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors'
+                            : 'pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors';
+                    });
+                });
+            });
+
+            el.pickStage.addEventListener('mousemove', (e) => {
+                updateLoupeAt(e.clientX, e.clientY, false);
+            });
+            el.pickStage.addEventListener('mouseleave', () => {
+                el.pickLoupe.classList.add('hidden');
+            });
+            el.pickStage.addEventListener('click', (e) => {
+                const pos = updateLoupeAt(e.clientX, e.clientY, false);
+                if (pos) {
+                    pickState.tempPin = pos;
+                    positionPickPin();
+                }
+            });
+
+            el.pickStage.addEventListener('touchstart', (e) => {
+                if (!e.touches[0]) return;
+                e.preventDefault();
+                pickState.isTouching = true;
+                const pos = updateLoupeAt(e.touches[0].clientX, e.touches[0].clientY, true);
+                if (pos) {
+                    pickState.tempPin = pos;
+                    positionPickPin();
+                }
+            }, { passive: false });
+
+            el.pickStage.addEventListener('touchmove', (e) => {
+                if (!pickState.isTouching || !e.touches[0]) return;
+                e.preventDefault();
+                const pos = updateLoupeAt(e.touches[0].clientX, e.touches[0].clientY, true);
+                if (pos) {
+                    pickState.tempPin = pos;
+                    positionPickPin();
+                }
+            }, { passive: false });
+
+            el.pickStage.addEventListener('touchend', () => {
+                pickState.isTouching = false;
+                el.pickLoupe.classList.add('hidden');
+            });
+
+            el.applyPickBtn.addEventListener('click', () => {
+                if (!pickState.tempPin) {
+                    showToast('Tap on the exact clothing item on the photo first.', 'info');
+                    return;
+                }
+                state.garmentPin = {
+                    xNorm: pickState.tempPin.xNorm,
+                    yNorm: pickState.tempPin.yNorm,
+                    label: pickState.label
+                };
+                updateGarmentPinBadge();
+                closePickModal();
+                showToast(`Selected: ${state.garmentPin.label}`, 'success');
+            });
+        }
+
+        // =========================================================================
+        // 7. GEMINI IMAGE API & API KEY SETTINGS
+        // =========================================================================
+        function updateApiKeyBadge() {
+            let hasCustomKey = false;
+            try {
+                hasCustomKey = Boolean((localStorage.getItem(API_KEY_STORAGE_KEY) || '').trim());
+            } catch (_) {}
+
+            const modelShort = getActiveModel() === 'gemini-3-pro-image' ? 'Pro' : 'Flash';
+            const quality = getActiveQuality();
+
+            if (hasCustomKey) {
+                el.apiKeyStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                el.apiKeyBtnLabel.textContent = `${modelShort} • ${quality}`;
+            } else {
+                el.apiKeyStatusDot.className = 'w-2 h-2 rounded-full bg-studio-400';
+                el.apiKeyBtnLabel.textContent = 'API Key';
+            }
+        }
+
+        function openApiKeyModal() {
+            let saved = '';
+            try {
+                saved = localStorage.getItem(API_KEY_STORAGE_KEY) || '';
+            } catch (_) {}
+            el.apiKeyInput.value = saved;
+            el.modelSelect.value = getActiveModel();
+            el.qualitySelect.value = getActiveQuality();
+            el.apiKeyInput.type = 'password';
+            el.toggleApiKeyVisibility.textContent = 'Show';
+            el.apiKeyModal.classList.remove('hidden');
+            el.apiKeyModal.classList.add('flex');
+            setTimeout(() => el.apiKeyInput.focus(), 50);
+        }
+
+        function closeApiKeyModal() {
+            el.apiKeyModal.classList.add('hidden');
+            el.apiKeyModal.classList.remove('flex');
+        }
+
+        async function callGeminiImageAPI(contents, retries = 2) {
+            const activeKey = getActiveApiKey();
+            const activeModel = getActiveModel();
+            const activeQuality = getActiveQuality();
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${encodeURIComponent(activeKey)}`;
+
+            const generationConfig = {
+                responseModalities: ["TEXT", "IMAGE"]
+            };
+            if (activeQuality === "2K") {
+                generationConfig.imageConfig = { imageSize: "2K" };
+            }
+
+            const payload = {
+                contents,
+                generationConfig
+            };
+
+            let lastError = null;
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) {
+                        const msg = data?.error?.message || `API Error (${response.status})`;
+                        throw new Error(msg);
+                    }
+
+                    const parts = data?.candidates?.[0]?.content?.parts || [];
+                    for (const part of parts) {
+                        const inline = part.inlineData || part.inline_data;
+                        if (inline && inline.data) {
+                            const mimeType = inline.mimeType || inline.mime_type || 'image/png';
+                            return {
+                                base64: inline.data,
+                                mimeType,
+                                dataUrl: `data:${mimeType};base64,${inline.data}`
+                            };
+                        }
+                    }
+
+                    const textReason = parts.map((p) => p.text).filter(Boolean).join(' ');
+                    throw new Error(textReason || 'No image was returned by the model. Please try again.');
+                } catch (err) {
+                    lastError = err;
+                    if (attempt < retries) {
+                        await new Promise((r) => setTimeout(r, 1200 * Math.pow(2, attempt)));
+                    }
+                }
+            }
+            throw lastError || new Error('Failed to generate try-on preview.');
+        }
+
+        // =========================================================================
+        // 8. VIRTUAL TRY-ON & REFINEMENT GENERATION
+        // =========================================================================
+        function setLoadingState(loading, customMessage = null) {
+            state.isGenerating = loading;
+            updateTryOnButton();
+            el.refineSubmitBtn.disabled = loading;
+
+            if (loading) {
+                el.loadingBgPreview.src = state.currentResult?.dataUrl || state.person?.dataUrl || '';
+                el.stageLoading.classList.remove('hidden');
+                el.stageEmpty.classList.add('hidden');
+
+                const messages = customMessage
+                    ? [customMessage]
+                    : [
+                        'Locking your original face & expression...',
+                        'Preserving exact garment color, print & cut...',
+                        'Draping fabric naturally to your pose...',
+                        'Matching lighting & shadows...'
+                    ];
+                let idx = 0;
+                el.loadingStatusText.textContent = messages[0];
+                clearInterval(state.loadingInterval);
+                if (messages.length > 1) {
+                    state.loadingInterval = setInterval(() => {
+                        idx = (idx + 1) % messages.length;
+                        el.loadingStatusText.textContent = messages[idx];
+                    }, 2600);
+                }
+            } else {
+                clearInterval(state.loadingInterval);
+                el.stageLoading.classList.add('hidden');
+            }
+        }
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            const activeCls = 'px-3 py-1 rounded-lg bg-white text-studio-900 shadow-2xs transition-all';
+            const inactiveCls = 'px-3 py-1 rounded-lg text-studio-600 hover:text-studio-900 transition-all';
+
+            el.modeSingleBtn.className = mode === 'single' ? activeCls : inactiveCls;
+            el.modeCompareBtn.className = mode === 'compare' ? activeCls : inactiveCls;
+            el.modePosesBtn.className = `${mode === 'poses' ? activeCls : inactiveCls} flex items-center gap-1`;
+
+            el.stageSingle.classList.toggle('hidden', mode !== 'single');
+            el.stageCompare.classList.toggle('hidden', mode !== 'compare');
+            el.stagePoses.classList.toggle('hidden', mode !== 'poses');
+        }
+
+        function displayResult(resultObj, label = 'Outfit Try-On', resetPoses = true) {
+            state.currentResult = resultObj;
+            el.resultImage.src = resultObj.dataUrl;
+            el.compareAfterImg.src = resultObj.dataUrl;
+            el.compareBeforeImg.src = state.person?.dataUrl || resultObj.dataUrl;
+
+            el.stageEmpty.classList.add('hidden');
+            el.resultToolbar.classList.remove('hidden');
+            el.resultToolbar.classList.add('flex');
+            el.refineSection.classList.remove('hidden');
+
+            if (resetPoses) {
+                state.poses = [];
+                renderPosesGallery();
+            }
+
+            setViewMode('single');
+
+            // Save to session lookbook
+            const id = Date.now().toString();
+            const entry = {
+                id,
+                dataUrl: resultObj.dataUrl,
+                base64: resultObj.base64,
+                mimeType: resultObj.mimeType,
+                personDataUrl: state.person?.dataUrl || resultObj.dataUrl,
+                label,
+                poses: resetPoses ? [] : [...state.poses]
+            };
+            state.lookbook.unshift(entry);
+            state.activeLookbookId = id;
+            renderLookbook();
+        }
+
+        async function generateTryOn() {
+            if (!state.person || !state.garment || state.isGenerating) return;
+
+            const category = el.garmentCategory.value;
+            const fit = el.fitStyle.value;
+            const notes = el.customNotes.value.trim();
+            const strictFace = el.faceLockToggle.checked;
+            const strictGarment = el.garmentLockToggle.checked;
+
+            const categoryMap = {
+                auto: 'the clothing item shown in Image 2',
+                top: 'the top / shirt / t-shirt / kurta shown in Image 2',
+                outerwear: 'the jacket / blazer / hoodie / outerwear shown in Image 2',
+                dress: 'the full outfit / dress / suit / saree shown in Image 2',
+                bottoms: 'the pants / jeans / skirt / bottoms shown in Image 2',
+                accessory: 'the watch / glasses / accessory shown in Image 2'
+            };
+
+            const fitMap = {
+                natural: 'natural true-to-garment drape',
+                tailored: 'clean, slim, tailored fit',
+                relaxed: 'comfortable, slightly relaxed/oversized fit'
+            };
+
+            const parts = [];
+            let pinInstruction = '';
+
+            // Attach Image 1 (Person) and Image 2 (Clean Garment)
+            parts.push({ inlineData: { mimeType: state.person.mimeType, data: state.person.base64 } });
+            parts.push({ inlineData: { mimeType: state.garment.mimeType, data: state.garment.base64 } });
+
+            // If user picked a specific item with the magnifier pin, also attach Image 3 (Target Crosshair Guide)
+            if (state.garmentPin) {
+                try {
+                    const markedGuide = await createMarkedGarmentImage(state.garment, state.garmentPin);
+                    parts.push({ inlineData: { mimeType: markedGuide.mimeType, data: markedGuide.base64 } });
+                    pinInstruction = `
+CRITICAL SINGLE-ITEM SELECTION (IMAGE 3 GUIDE):
+- Image 3 is a copy of Image 2 with a bright red/white target ring placed directly on the ONE specific item the user wants to try on: "${state.garmentPin.label}".
+- Transfer ONLY that single marked item ("${state.garmentPin.label}") onto the person in Image 1.
+- COMPLETELY IGNORE every other clothing item, inner layer, outer layer, watch, or accessory worn by the model in Image 2. Keep all of the person's other original clothing and accessories from Image 1 unchanged.
+- Do NOT draw any red target ring or marker in the final output.`;
+                } catch (_) {}
+            }
+
+            const prompt = `Perform a photorealistic virtual try-on by editing Image 1 (the real person) so they are wearing ${state.garmentPin ? `ONLY the marked item ("${state.garmentPin.label}")` : categoryMap[category]} from Image 2.
+${pinInstruction}
+
+${strictFace ? `STRICT FACE & IDENTITY LOCK (MANDATORY):
+- Treat Image 1 as a localized clothing-only edit. Keep the person's EXACT original head, face, eyes, nose, mouth, skin tone, facial hair, hairstyle, and exact facial expression 100% identical to Image 1.
+- COMPLETELY IGNORE any model's face, head, or body in Image 2. Do NOT blend or alter the person's face in any way.
+- Keep the exact original background, camera framing, and pose from Image 1.` : `Keep the person's identity, face, hair, pose, and background from Image 1 intact.`}
+
+${strictGarment ? `EXACT GARMENT COLOR & DESIGN LOCK (MANDATORY):
+- Preserve the EXACT original color shade, hue, brightness, fabric texture, print, pattern, embroidery, buttons, collar, neckline, logos, and stitching of the product from Image 2 with 1:1 fidelity.
+- Do NOT recolor, re-pattern, simplify, or redesign the product. Ignore any store screenshot UI, text, watermarks, or price tags in Image 2.` : `Transfer the garment realistically with matching fabric texture and color.`}
+
+FIT & STYLING:
+- Apply a ${fitMap[fit]} with realistic natural folds, shadows, and lighting matching Image 1.
+${notes ? `- Additional styling note: ${notes}` : ''}
+Output ONLY the final photorealistic edited photograph.`;
+
+            parts.push({ text: prompt });
+
+            setLoadingState(true);
+            try {
+                const result = await callGeminiImageAPI([{ role: 'user', parts }]);
+                displayResult(result, state.garmentPin ? state.garmentPin.label : 'Try-On Look', true);
+                if (typeof window.trackTrafficEvent === 'function') window.trackTrafficEvent('tryOn');
+                showToast('Try-on complete!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || 'Could not generate try-on. Please try again.', 'error');
+            } finally {
+                setLoadingState(false);
+            }
+        }
+
+        async function refineCurrentLook(instruction, mode = 'standard') {
+            if (!state.currentResult || !state.person || state.isGenerating) return;
+
+            const parts = [
+                { inlineData: { mimeType: state.currentResult.mimeType, data: state.currentResult.base64 } },
+                { inlineData: { mimeType: state.person.mimeType, data: state.person.base64 } }
+            ];
+
+            let prompt = '';
+            if (mode === 'restore-face') {
+                prompt = `Image 1 is a virtual try-on photo. Image 2 is the user's original unedited photo.
+Keep the clothing, outfit, fit, and body from Image 1, but RESTORE the person's EXACT original face, head, hair, skin tone, and facial expression 100% faithfully from Image 2 with seamless natural lighting at the neck/hairline. Do not change the outfit color or design.`;
+            } else if (mode === 'restore-garment' && state.garment) {
+                parts.push({ inlineData: { mimeType: state.garment.mimeType, data: state.garment.base64 } });
+                prompt = `Image 1 is a virtual try-on photo. Image 2 is the user's original photo. Image 3 is the original clothing product.
+Keep the person's EXACT original face, expression, hair, pose, and background from Image 2, and strictly RESTORE the EXACT original color shade, print, pattern, logos, fabric texture, and cut of the garment from Image 3 onto the person in Image 1 without any color shift or redesign.`;
+            } else {
+                if (state.garment) {
+                    parts.push({ inlineData: { mimeType: state.garment.mimeType, data: state.garment.base64 } });
+                }
+                prompt = `Edit Image 1 (the current virtual try-on) with this refinement: "${instruction}".
+MANDATORY CONSTRAINTS:
+- Keep the person's EXACT original face, hair, identity, and expression from Image 2 completely unchanged.
+- Keep the garment's exact original color, print, and design from Image 3 unchanged (only apply the requested fit/styling adjustment).
+- Keep the photo photorealistic and consistent with Image 1's background.`;
+            }
+
+            parts.push({ text: prompt });
+
+            const loadingMsg = mode === 'restore-face'
+                ? 'Restoring your exact original face...'
+                : mode === 'restore-garment'
+                    ? 'Restoring original product color & design...'
+                    : 'Applying your styling refinement...';
+
+            setLoadingState(true, loadingMsg);
+            try {
+                const result = await callGeminiImageAPI([{ role: 'user', parts }]);
+                displayResult(result, mode === 'restore-face' ? 'Face Restored' : mode === 'restore-garment' ? 'Garment Restored' : 'Refined Look', true);
+                if (typeof window.trackTrafficEvent === 'function') window.trackTrafficEvent('refine');
+                showToast('Look updated!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(err.message || 'Refinement failed. Please try again.', 'error');
+            } finally {
+                setLoadingState(false);
+            }
+        }
+
+        // =========================================================================
+        // 9. MULTI-POSE & DIFFERENT ANGLES STUDIO (3–5 POSES, SAME FACE/EXPRESSION)
+        // =========================================================================
+        function renderPosesGallery() {
+            if (!state.poses || state.poses.length === 0) {
+                el.posesEmptyState.classList.remove('hidden');
+                el.posesGrid.classList.add('hidden');
+                el.posesGrid.innerHTML = '';
+                el.posesStatusText.textContent = 'Generate 3–5 natural poses in different angles with the exact same product.';
+                return;
+            }
+
+            el.posesEmptyState.classList.add('hidden');
+            el.posesGrid.classList.remove('hidden');
+            el.posesGrid.innerHTML = '';
+
+            const doneCount = state.poses.filter((p) => p.status === 'done').length;
+            const loadingCount = state.poses.filter((p) => p.status === 'loading').length;
+
+            if (loadingCount > 0) {
+                el.posesStatusText.textContent = `Rendering poses (${doneCount}/${state.poses.length} ready) — keeping your exact face & expression...`;
+            } else {
+                el.posesStatusText.textContent = `${doneCount} of ${state.poses.length} poses ready. Click any pose to view large or save.`;
+            }
+
+            state.poses.forEach((pose, idx) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-studio-200 overflow-hidden shadow-xs flex flex-col';
+
+                const mediaWrap = document.createElement('div');
+                mediaWrap.className = 'relative aspect-[3/4] bg-studio-100 flex items-center justify-center overflow-hidden';
+
+                if (pose.status === 'loading') {
+                    mediaWrap.innerHTML = `
+                        <div class="flex flex-col items-center gap-2.5 p-4 text-center">
+                            <svg class="animate-spin h-6 w-6 text-studio-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span class="text-xs font-medium text-studio-700">Generating ${pose.title}...</span>
+                        </div>
+                    `;
+                } else if (pose.status === 'error') {
+                    const errWrap = document.createElement('div');
+                    errWrap.className = 'flex flex-col items-center gap-2.5 p-4 text-center';
+                    errWrap.innerHTML = `<p class="text-xs text-rose-600 font-medium">Could not render this pose</p>`;
+                    const retryBtn = document.createElement('button');
+                    retryBtn.type = 'button';
+                    retryBtn.className = 'px-3 py-1.5 rounded-lg bg-studio-900 text-white text-xs font-medium hover:bg-studio-800 transition-colors';
+                    retryBtn.textContent = 'Retry Pose';
+                    retryBtn.addEventListener('click', () => generateSinglePose(idx));
+                    errWrap.appendChild(retryBtn);
+                    mediaWrap.appendChild(errWrap);
+                } else if (pose.status === 'done' && pose.dataUrl) {
+                    const img = document.createElement('img');
+                    img.src = pose.dataUrl;
+                    img.alt = pose.title;
+                    img.className = 'w-full h-full object-cover cursor-pointer hover:scale-[1.02] transition-transform duration-300';
+                    img.title = 'Click to view large';
+                    img.addEventListener('click', () => {
+                        el.resultImage.src = pose.dataUrl;
+                        el.compareAfterImg.src = pose.dataUrl;
+                        setViewMode('single');
+                        showToast(`Viewing: ${pose.title}`, 'info');
+                    });
+                    mediaWrap.appendChild(img);
+                }
+
+                // Angle badge
+                const badge = document.createElement('span');
+                badge.className = 'absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/65 text-white text-[10px] font-semibold backdrop-blur-xs';
+                badge.textContent = pose.badge;
+                mediaWrap.appendChild(badge);
+
+                // Card Footer
+                const footer = document.createElement('div');
+                footer.className = 'px-3 py-2.5 flex items-center justify-between gap-2 bg-white border-t border-studio-100';
+
+                const titleEl = document.createElement('span');
+                titleEl.className = 'text-xs font-semibold text-studio-800 truncate';
+                titleEl.textContent = pose.title;
+                footer.appendChild(titleEl);
+
+                if (pose.status === 'done' && pose.dataUrl) {
+                    const saveBtn = document.createElement('button');
+                    saveBtn.type = 'button';
+                    saveBtn.className = 'p-1.5 rounded-lg bg-studio-100 hover:bg-studio-900 text-studio-700 hover:text-white transition-colors shrink-0';
+                    saveBtn.title = `Download ${pose.title}`;
+                    saveBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>`;
+                    saveBtn.addEventListener('click', () => downloadDataUrl(pose.dataUrl, `fitcheck-${pose.id}.png`));
+                    footer.appendChild(saveBtn);
+                }
+
+                card.appendChild(mediaWrap);
+                card.appendChild(footer);
+                el.posesGrid.appendChild(card);
+            });
+        }
+
+        async function generateSinglePose(index) {
+            const pose = state.poses[index];
+            if (!pose || !state.currentResult || !state.person) return;
+
+            pose.status = 'loading';
+            renderPosesGallery();
+
+            const parts = [
+                { inlineData: { mimeType: state.currentResult.mimeType, data: state.currentResult.base64 } },
+                { inlineData: { mimeType: state.person.mimeType, data: state.person.base64 } }
+            ];
+            if (state.garment) {
+                parts.push({ inlineData: { mimeType: state.garment.mimeType, data: state.garment.base64 } });
+            }
+
+            const prompt = `Generate a photorealistic fashion photograph of the EXACT same person from Image 1 & Image 2 wearing the EXACT same outfit from Image 1${state.garment ? ' (product reference in Image 3)' : ''}, shown from a new pose and angle:
+
+POSE & ANGLE:
+- ${pose.instruction}
+
+STRICT FACE & EXPRESSION LOCK (MANDATORY):
+- Keep the person's EXACT original face, identity, facial features, hair, skin tone, and EXACT SAME facial expression from Image 2 completely unchanged. Do NOT change their smile, eyes, or mood.
+
+EXACT PRODUCT LOCK (MANDATORY):
+- Keep the exact same garment color, shade, print, pattern, embroidery, cut, fabric texture, and design from Image 1${state.garment ? ' and Image 3' : ''}. Do NOT alter or redesign any clothing details.
+- Maintain consistent lighting and a matching natural background similar to Image 1.
+Output ONLY the final photorealistic image.`;
+
+            parts.push({ text: prompt });
+
+            try {
+                const res = await callGeminiImageAPI([{ role: 'user', parts }], 1);
+                pose.status = 'done';
+                pose.dataUrl = res.dataUrl;
+                pose.base64 = res.base64;
+                pose.mimeType = res.mimeType;
+            } catch (err) {
+                console.error(`Pose ${pose.id} failed:`, err);
+                pose.status = 'error';
+            }
+
+            // Sync poses to active lookbook item
+            const activeItem = state.lookbook.find((item) => item.id === state.activeLookbookId);
+            if (activeItem) {
+                activeItem.poses = [...state.poses];
+            }
+            renderPosesGallery();
+        }
+
+        async function generateAllPoses() {
+            if (!state.currentResult || !state.person || state.isGeneratingPoses) return;
+
+            state.isGeneratingPoses = true;
+            el.generatePosesBtn.disabled = true;
+            el.generatePosesBtnText.textContent = 'Generating...';
+
+            const selectedDefs = POSE_DEFINITIONS.slice(0, state.poseCount);
+            state.poses = selectedDefs.map((def) => ({
+                ...def,
+                status: 'loading',
+                dataUrl: null,
+                base64: null,
+                mimeType: null
+            }));
+            renderPosesGallery();
+
+            // Paced concurrency (2 at a time) for reliability
+            const queue = state.poses.map((_, i) => i);
+            const runWorker = async () => {
+                while (queue.length > 0) {
+                    const nextIdx = queue.shift();
+                    if (nextIdx !== undefined) {
+                        await generateSinglePose(nextIdx);
+                    }
+                }
+            };
+
+            try {
+                await Promise.all([runWorker(), runWorker()]);
+                const successCount = state.poses.filter((p) => p.status === 'done').length;
+                if (successCount > 0) {
+                    if (typeof window.trackTrafficEvent === 'function') window.trackTrafficEvent('poses', successCount);
+                    showToast(`Generated ${successCount} pose${successCount > 1 ? 's' : ''} with your exact face & outfit!`, 'success');
+                } else {
+                    showToast('Could not generate poses right now. Click Retry Pose on a card.', 'error');
+                }
+            } finally {
+                state.isGeneratingPoses = false;
+                el.generatePosesBtn.disabled = false;
+                el.generatePosesBtnText.textContent = 'Regenerate Poses';
+            }
+        }
+
+        function setupPosesEvents() {
+            el.poseCountBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (state.isGeneratingPoses) return;
+                    state.poseCount = parseInt(btn.dataset.count, 10) || 4;
+                    el.poseCountBtns.forEach((b) => {
+                        const active = b === btn;
+                        b.className = active
+                            ? 'pose-count-btn px-2.5 py-1 rounded-lg bg-white text-studio-900 shadow-2xs transition-colors'
+                            : 'pose-count-btn px-2.5 py-1 rounded-lg text-studio-600 hover:text-studio-900 transition-colors';
+                    });
+                });
+            });
+
+            el.generatePosesBtn.addEventListener('click', generateAllPoses);
+        }
+
+        // =========================================================================
+        // 10. BEFORE / AFTER SLIDER, LOOKBOOK & DOWNLOAD
+        // =========================================================================
+        function setupCompareSlider() {
+            let dragging = false;
+
+            const updateSlider = (clientX) => {
+                const rect = el.compareContainer.getBoundingClientRect();
+                if (!rect.width) return;
+                const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+                el.compareBeforeWrapper.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+                el.compareDivider.style.left = `${pct}%`;
+            };
+
+            el.compareContainer.addEventListener('mousedown', (e) => {
+                dragging = true;
+                updateSlider(e.clientX);
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (dragging) updateSlider(e.clientX);
+            });
+            window.addEventListener('mouseup', () => { dragging = false; });
+
+            el.compareContainer.addEventListener('touchstart', (e) => {
+                if (!e.touches[0]) return;
+                dragging = true;
+                updateSlider(e.touches[0].clientX);
+            }, { passive: true });
+            window.addEventListener('touchmove', (e) => {
+                if (dragging && e.touches[0]) updateSlider(e.touches[0].clientX);
+            }, { passive: true });
+            window.addEventListener('touchend', () => { dragging = false; });
+        }
+
+        function renderLookbook() {
+            if (state.lookbook.length === 0) {
+                el.lookbookSection.classList.add('hidden');
+                return;
+            }
+            el.lookbookSection.classList.remove('hidden');
+            el.lookbookCount.textContent = `${state.lookbook.length} outfit${state.lookbook.length === 1 ? '' : 's'}`;
+            el.lookbookGrid.innerHTML = '';
+
+            state.lookbook.forEach((item) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isActive = item.id === state.activeLookbookId;
+                btn.className = `relative shrink-0 w-20 h-28 rounded-xl overflow-hidden border-2 transition-all ${isActive ? 'border-studio-900 ring-2 ring-studio-900/20' : 'border-studio-200 hover:border-studio-400'}`;
+                btn.innerHTML = `
+                    <img src="${item.dataUrl}" alt="${item.label}" class="w-full h-full object-cover">
+                    <span class="absolute bottom-0 inset-x-0 bg-black/65 text-white text-[10px] font-medium px-1 py-0.5 truncate">${item.label}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    state.activeLookbookId = item.id;
+                    state.currentResult = { dataUrl: item.dataUrl, base64: item.base64, mimeType: item.mimeType };
+                    state.poses = item.poses ? [...item.poses] : [];
+                    el.resultImage.src = item.dataUrl;
+                    el.compareAfterImg.src = item.dataUrl;
+                    el.compareBeforeImg.src = item.personDataUrl;
+                    renderPosesGallery();
+                    renderLookbook();
+                });
+                el.lookbookGrid.appendChild(btn);
+            });
+        }
+
+        function downloadDataUrl(dataUrl, filename) {
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+
+        function resetAll() {
+            clearSlotImage('person');
+            clearSlotImage('garment');
+            state.currentResult = null;
+            state.poses = [];
+            state.lookbook = [];
+            state.activeLookbookId = null;
+
+            el.customNotes.value = '';
+            el.refineInput.value = '';
+            el.stageEmpty.classList.remove('hidden');
+            el.stageSingle.classList.add('hidden');
+            el.stageCompare.classList.add('hidden');
+            el.stagePoses.classList.add('hidden');
+            el.resultToolbar.classList.add('hidden');
+            el.resultToolbar.classList.remove('flex');
+            el.refineSection.classList.add('hidden');
+            renderLookbook();
+            renderPosesGallery();
+            showToast('Workspace reset.', 'info');
+        }
+
+        // =========================================================================
+        // 11. INITIALIZATION
+        // =========================================================================
+        function init() {
+            // Upload dropzones & clear buttons
+            setupDropzone(el.personDropzone, el.personInput, 'person');
+            setupDropzone(el.garmentDropzone, el.garmentInput, 'garment');
+            el.personClearBtn.addEventListener('click', (e) => { e.stopPropagation(); clearSlotImage('person'); });
+            el.garmentClearBtn.addEventListener('click', (e) => { e.stopPropagation(); clearSlotImage('garment'); });
+
+            // Global clipboard paste (Ctrl+V)
+            setupClipboardPaste();
+
+            // Camera modal
+            el.openCameraBtn.addEventListener('click', openCamera);
+            el.closeCameraBtn.addEventListener('click', closeCamera);
+            el.cancelCameraBtn.addEventListener('click', closeCamera);
+            el.capturePhotoBtn.addEventListener('click', capturePhoto);
+
+            // API Key modal
+            updateApiKeyBadge();
+            el.openApiKeyBtn.addEventListener('click', openApiKeyModal);
+            el.closeApiKeyBtn.addEventListener('click', closeApiKeyModal);
+            el.cancelApiKeyBtn.addEventListener('click', closeApiKeyModal);
+            el.toggleApiKeyVisibility.addEventListener('click', () => {
+                const isHidden = el.apiKeyInput.type === 'password';
+                el.apiKeyInput.type = isHidden ? 'text' : 'password';
+                el.toggleApiKeyVisibility.textContent = isHidden ? 'Hide' : 'Show';
+            });
+            el.clearApiKeyBtn.addEventListener('click', () => {
+                try { localStorage.removeItem(API_KEY_STORAGE_KEY); } catch (_) {}
+                el.apiKeyInput.value = '';
+                updateApiKeyBadge();
+                closeApiKeyModal();
+                showToast('Custom API key removed.', 'info');
+            });
+            el.apiKeyForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const val = el.apiKeyInput.value.trim();
+                const chosenModel = el.modelSelect.value;
+                const chosenQuality = el.qualitySelect.value;
+                try {
+                    localStorage.setItem(MODEL_STORAGE_KEY, chosenModel);
+                    localStorage.setItem(QUALITY_STORAGE_KEY, chosenQuality);
+                    if (val) {
+                        localStorage.setItem(API_KEY_STORAGE_KEY, val);
+                        showToast(`Saved! Using ${chosenModel === 'gemini-3-pro-image' ? '3 Pro' : '3.1 Flash'} at ${chosenQuality}.`, 'success');
+                    } else {
+                        localStorage.removeItem(API_KEY_STORAGE_KEY);
+                        showToast('Settings saved (using default preview key).', 'info');
+                    }
+                } catch (_) {
+                    showToast('Could not save settings to local storage.', 'error');
+                }
+                updateApiKeyBadge();
+                closeApiKeyModal();
+            });
+
+            // Cropper, Item Picker, Compare Slider, and Multi-Pose Gallery
+            setupCropperEvents();
+            setupItemPickerEvents();
+            setupCompareSlider();
+            setupPosesEvents();
+
+            // Primary try-on & view modes
+            el.tryOnBtn.addEventListener('click', generateTryOn);
+            el.modeSingleBtn.addEventListener('click', () => setViewMode('single'));
+            el.modeCompareBtn.addEventListener('click', () => setViewMode('compare'));
+            el.modePosesBtn.addEventListener('click', () => setViewMode('poses'));
+
+            // Download active result
+            el.downloadBtn.addEventListener('click', () => {
+                const src = el.resultImage.src || state.currentResult?.dataUrl;
+                if (src) {
+                    downloadDataUrl(src, `fitcheck-tryon-${Date.now()}.png`);
+                    showToast('Image saved!', 'success');
+                }
+            });
+
+            // Refinement controls
+            el.restoreFaceChip.addEventListener('click', () => refineCurrentLook('', 'restore-face'));
+            el.restoreGarmentChip.addEventListener('click', () => refineCurrentLook('', 'restore-garment'));
+            el.refineChips.forEach((chip) => {
+                chip.addEventListener('click', () => {
+                    const prompt = chip.dataset.prompt;
+                    if (prompt) refineCurrentLook(prompt, 'standard');
+                });
+            });
+            el.refineForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const val = el.refineInput.value.trim();
+                if (!val) return;
+                el.refineInput.value = '';
+                refineCurrentLook(val, 'standard');
+            });
+
+            // Reset button
+            el.resetAllBtn.addEventListener('click', resetAll);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+
+    <!-- Zero-Login Cloud Traffic & Usage Tracker -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        const trafficEls = {
+            openBtn: document.getElementById('open-traffic-btn'),
+            headerCount: document.getElementById('header-traffic-count'),
+            footerSummary: document.getElementById('footer-traffic-summary'),
+            modal: document.getElementById('traffic-modal'),
+            closeBtn: document.getElementById('close-traffic-btn'),
+            doneBtn: document.getElementById('done-traffic-btn'),
+            syncStatus: document.getElementById('traffic-sync-status'),
+            exportCsvBtn: document.getElementById('export-traffic-csv-btn'),
+            uniqueUsers: document.getElementById('stat-unique-users'),
+            totalVisits: document.getElementById('stat-total-visits'),
+            activeToday: document.getElementById('stat-active-today'),
+            totalTryOns: document.getElementById('stat-total-tryons'),
+            totalPoses: document.getElementById('stat-total-poses'),
+            totalRefines: document.getElementById('stat-total-refines'),
+            deviceSummary: document.getElementById('stat-device-summary'),
+            mobileBar: document.getElementById('stat-mobile-bar'),
+            desktopBar: document.getElementById('stat-desktop-bar'),
+            mobileCount: document.getElementById('stat-mobile-count'),
+            desktopCount: document.getElementById('stat-desktop-count'),
+            chart7Day: document.getElementById('traffic-7day-chart')
+        };
+
+        let db = null;
+        let currentUser = null;
+        let latestVisitors = [];
+        const localFallbackVisitor = {
+            userId: 'local-session',
+            firstSeen: new Date().toISOString(),
+            lastSeen: new Date().toISOString(),
+            visits: 1,
+            tryOns: 0,
+            poses: 0,
+            refines: 0,
+            device: window.innerWidth < 768 ? 'Mobile' : 'Desktop'
+        };
+
+        function openTrafficModal() {
+            trafficEls.modal.classList.remove('hidden');
+            trafficEls.modal.classList.add('flex');
+        }
+
+        function closeTrafficModal() {
+            trafficEls.modal.classList.add('hidden');
+            trafficEls.modal.classList.remove('flex');
+        }
+
+        function renderTrafficStats(visitors) {
+            latestVisitors = visitors;
+            const totalUsers = visitors.length;
+            let totalVisits = 0;
+            let totalTryOns = 0;
+            let totalPoses = 0;
+            let totalRefines = 0;
+            let mobileUsers = 0;
+            let desktopUsers = 0;
+            let active24h = 0;
+
+            const now = Date.now();
+            const dayMs = 24 * 60 * 60 * 1000;
+
+            // Prepare last 7 calendar days buckets
+            const days = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(now - i * dayMs);
+                const key = d.toISOString().slice(0, 10);
+                const label = d.toLocaleDateString(undefined, { weekday: 'short' });
+                days.push({ key, label, count: 0 });
+            }
+            const dayMap = Object.fromEntries(days.map((d) => [d.key, d]));
+
+            visitors.forEach((v) => {
+                totalVisits += Number(v.visits || 1);
+                totalTryOns += Number(v.tryOns || 0);
+                totalPoses += Number(v.poses || 0);
+                totalRefines += Number(v.refines || 0);
+
+                if (v.device === 'Mobile') mobileUsers++;
+                else desktopUsers++;
+
+                const lastMs = v.lastSeen ? Date.parse(v.lastSeen) : 0;
+                if (lastMs && now - lastMs <= dayMs) {
+                    active24h++;
+                }
+                if (v.lastSeen) {
+                    const dayKey = String(v.lastSeen).slice(0, 10);
+                    if (dayMap[dayKey]) dayMap[dayKey].count++;
+                }
+            });
+
+            trafficEls.headerCount.textContent = totalUsers.toLocaleString();
+            trafficEls.uniqueUsers.textContent = totalUsers.toLocaleString();
+            trafficEls.totalVisits.textContent = totalVisits.toLocaleString();
+            trafficEls.activeToday.textContent = active24h.toLocaleString();
+            trafficEls.totalTryOns.textContent = totalTryOns.toLocaleString();
+            trafficEls.totalPoses.textContent = totalPoses.toLocaleString();
+            trafficEls.totalRefines.textContent = totalRefines.toLocaleString();
+
+            const mobilePct = totalUsers > 0 ? Math.round((mobileUsers / totalUsers) * 100) : 0;
+            const desktopPct = totalUsers > 0 ? 100 - mobilePct : 0;
+            trafficEls.deviceSummary.textContent = `${mobilePct}% Mobile`;
+            trafficEls.mobileBar.style.width = `${mobilePct}%`;
+            trafficEls.desktopBar.style.width = `${desktopPct}%`;
+            trafficEls.mobileCount.textContent = mobileUsers.toLocaleString();
+            trafficEls.desktopCount.textContent = desktopUsers.toLocaleString();
+
+            if (trafficEls.footerSummary) {
+                trafficEls.footerSummary.textContent = `${totalUsers.toLocaleString()} unique visitor${totalUsers === 1 ? '' : 's'} • ${totalTryOns.toLocaleString()} outfits tried on`;
+            }
+
+            // Render 7-day bar chart
+            const maxDayCount = Math.max(1, ...days.map((d) => d.count));
+            trafficEls.chart7Day.innerHTML = days.map((d) => {
+                const heightPct = d.count === 0 ? 8 : Math.max(18, Math.round((d.count / maxDayCount) * 100));
+                const barColor = d.count > 0 ? 'bg-studio-900' : 'bg-studio-200';
+                return `
+                    <div class="flex flex-col items-center justify-end h-full gap-1.5">
+                        <span class="text-[10px] font-semibold text-studio-700">${d.count}</span>
+                        <div class="w-full max-w-[28px] rounded-t-lg ${barColor} transition-all duration-500" style="height: ${heightPct}%;"></div>
+                        <span class="text-[10px] text-studio-500">${d.label}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function exportTrafficCsv() {
+            const headers = ['visitor_id', 'device', 'visits', 'try_ons', 'poses_generated', 'refinements', 'first_seen', 'last_seen'];
+            const rows = latestVisitors.map((v) => [
+                v.userId || '',
+                v.device || '',
+                v.visits || 0,
+                v.tryOns || 0,
+                v.poses || 0,
+                v.refines || 0,
+                v.firstSeen || '',
+                v.lastSeen || ''
+            ].map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','));
+
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `fitcheck-traffic-report-${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        window.trackTrafficEvent = async function(type, amount = 1) {
+            const nowIso = new Date().toISOString();
+
+            // Update local fallback in case cloud config is unavailable (e.g., offline local file)
+            if (!db || !currentUser) {
+                if (type === 'tryOn') localFallbackVisitor.tryOns += amount;
+                if (type === 'poses') localFallbackVisitor.poses += amount;
+                if (type === 'refine') localFallbackVisitor.refines += amount;
+                localFallbackVisitor.lastSeen = nowIso;
+                renderTrafficStats([localFallbackVisitor]);
+                return;
+            }
+
+            try {
+                const visitorRef = doc(db, 'artifacts', appId, 'public', 'data', 'traffic_visitors', currentUser.uid);
+                const updates = { lastSeen: nowIso };
+                if (type === 'tryOn') updates.tryOns = increment(amount);
+                if (type === 'poses') updates.poses = increment(amount);
+                if (type === 'refine') updates.refines = increment(amount);
+                await updateDoc(visitorRef, updates);
+            } catch (err) {
+                console.error('Traffic event update error:', err);
+            }
+        };
+
+        async function initTrafficTracker() {
+            trafficEls.openBtn?.addEventListener('click', openTrafficModal);
+            trafficEls.closeBtn?.addEventListener('click', closeTrafficModal);
+            trafficEls.doneBtn?.addEventListener('click', closeTrafficModal);
+            trafficEls.exportCsvBtn?.addEventListener('click', exportTrafficCsv);
+
+            // Render immediate baseline
+            renderTrafficStats([localFallbackVisitor]);
+
+            if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                trafficEls.syncStatus.textContent = 'Session-only mode (open in hosted preview for cross-user cloud tracking)';
+                return;
+            }
+
+            try {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                // RULE 3: Authenticate silently before any database operations
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                const nowIso = new Date().toISOString();
+                const deviceType = window.innerWidth < 768 ? 'Mobile' : 'Desktop';
+                const visitorRef = doc(db, 'artifacts', appId, 'public', 'data', 'traffic_visitors', currentUser.uid);
+                const existingSnap = await getDoc(visitorRef);
+
+                if (existingSnap.exists()) {
+                    await updateDoc(visitorRef, {
+                        visits: increment(1),
+                        lastSeen: nowIso,
+                        device: deviceType
+                    });
+                } else {
+                    await setDoc(visitorRef, {
+                        userId: currentUser.uid,
+                        firstSeen: nowIso,
+                        lastSeen: nowIso,
+                        visits: 1,
+                        tryOns: 0,
+                        poses: 0,
+                        refines: 0,
+                        device: deviceType
+                    });
+                }
+
+                // Subscribe to live cross-user traffic records (RULE 1 & RULE 2 compliant)
+                const visitorsCol = collection(db, 'artifacts', appId, 'public', 'data', 'traffic_visitors');
+                onSnapshot(
+                    visitorsCol,
+                    (snapshot) => {
+                        const list = [];
+                        snapshot.forEach((docSnap) => {
+                            list.push({ userId: docSnap.id, ...docSnap.data() });
+                        });
+                        renderTrafficStats(list);
+                        trafficEls.syncStatus.textContent = 'Live cloud tracking active — no login required';
+                    },
+                    (error) => {
+                        console.error('Traffic listener error:', error);
+                        trafficEls.syncStatus.textContent = 'Tracking active in session mode';
+                    }
+                );
+            } catch (err) {
+                console.error('Traffic tracker initialization failed:', err);
+                trafficEls.syncStatus.textContent = 'Tracking active in session mode';
+            }
+        }
+
+        initTrafficTracker();
+    </script>
+</body>
+</html>
