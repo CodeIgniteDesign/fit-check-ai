@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FitCheck AI — Virtual Fitting Room</title>
+    <!-- Vercel Web Analytics (activates automatically when enabled in Vercel Dashboard) -->
+    <script defer src="/_vercel/insights/script.js"></script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & Playfair Display -->
@@ -59,37 +61,28 @@
 </head>
 <body class="bg-studio-50 text-studio-900 font-sans antialiased min-h-screen flex flex-col selection:bg-studio-900 selection:text-white">
 
-    <!-- Toast Notification Container (Replaces alert/confirm) -->
+    <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
 
-    <!-- Gemini API Key Settings Modal -->
+    <!-- Image Quality & Model Settings Modal (No API Key Prompt for Visitors) -->
     <div id="apikey-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-studio-200">
             <div class="flex items-center justify-between px-6 py-4 border-b border-studio-100">
                 <h3 class="font-semibold text-studio-900 flex items-center gap-2 text-sm sm:text-base">
-                    <svg class="w-4 h-4 text-studio-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
-                    Gemini API &amp; Quality Settings
+                    <svg class="w-4 h-4 text-studio-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                    Output Quality Settings
                 </h3>
-                <button id="close-apikey-btn" type="button" class="p-2 rounded-full hover:bg-studio-100 text-studio-500 transition-colors" aria-label="Close API key settings">
+                <button id="close-apikey-btn" type="button" class="p-2 rounded-full hover:bg-studio-100 text-studio-500 transition-colors" aria-label="Close quality settings">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
             <form id="apikey-form" class="p-6 space-y-4">
-                <div>
-                    <label for="apikey-input" class="block text-xs font-semibold text-studio-700 mb-1.5">Your Paid GEMINI_API_KEY</label>
-                    <div class="relative">
-                        <input id="apikey-input" type="password" autocomplete="off" spellcheck="false" placeholder="AIzaSy..." class="w-full rounded-xl border border-studio-200 bg-studio-50 pl-3.5 pr-16 py-2.5 text-sm font-mono text-studio-900 placeholder:text-studio-400 focus:outline-none focus:ring-2 focus:ring-studio-900/15 focus:border-studio-900">
-                        <button id="toggle-apikey-visibility" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-[11px] font-medium text-studio-600 hover:text-studio-900 hover:bg-studio-200/70 transition-colors">
-                            Show
-                        </button>
-                    </div>
-                    <p class="text-[11px] text-studio-500 mt-1.5 leading-relaxed">
-                        Leave blank if you configured <code class="font-mono text-studio-700">GEMINI_API_KEY</code> in Vercel Environment Variables, or enter a personal key stored locally in your browser.
-                    </p>
-                </div>
+                <p class="text-xs text-studio-500 leading-relaxed">
+                    Choose the AI model and image sharpness for your virtual try-on previews.
+                </p>
 
-                <!-- Paid Key Model & Resolution Controls -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-studio-100">
+                <!-- Model & Resolution Controls -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label for="model-select" class="block text-xs font-semibold text-studio-700 mb-1.5">Image Model</label>
                         <select id="model-select" class="w-full rounded-xl border border-studio-200 bg-studio-50 px-3 py-2 text-xs font-medium text-studio-900 focus:outline-none focus:ring-2 focus:ring-studio-900/15 focus:border-studio-900">
@@ -101,23 +94,18 @@
                         <label for="quality-select" class="block text-xs font-semibold text-studio-700 mb-1.5">Output Resolution</label>
                         <select id="quality-select" class="w-full rounded-xl border border-studio-200 bg-studio-50 px-3 py-2 text-xs font-medium text-studio-900 focus:outline-none focus:ring-2 focus:ring-studio-900/15 focus:border-studio-900">
                             <option value="1K">1K Standard (Faster)</option>
-                            <option value="2K">2K Ultra Sharp (Paid Key)</option>
+                            <option value="2K">2K Ultra Sharp</option>
                         </select>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between gap-2 pt-1">
-                    <button id="clear-apikey-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors">
-                        Remove Key
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button id="cancel-apikey-btn" type="button" class="px-4 py-2 rounded-xl border border-studio-200 bg-white text-studio-700 text-xs sm:text-sm font-medium hover:bg-studio-100 transition-colors">
+                        Cancel
                     </button>
-                    <div class="flex items-center gap-2">
-                        <button id="cancel-apikey-btn" type="button" class="px-4 py-2 rounded-xl border border-studio-200 bg-white text-studio-700 text-xs sm:text-sm font-medium hover:bg-studio-100 transition-colors">
-                            Cancel
-                        </button>
-                        <button type="submit" class="px-5 py-2 rounded-xl bg-studio-900 text-white text-xs sm:text-sm font-medium hover:bg-studio-800 transition-colors shadow-xs">
-                            Save Settings
-                        </button>
-                    </div>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-studio-900 text-white text-xs sm:text-sm font-medium hover:bg-studio-800 transition-colors shadow-xs">
+                        Save Settings
+                    </button>
                 </div>
             </form>
         </div>
@@ -425,9 +413,9 @@
                     <span>Traffic</span>
                     <span id="header-traffic-count" class="px-1.5 py-0.5 rounded-md bg-white text-studio-900 text-[11px] font-semibold border border-studio-200/80">1</span>
                 </button>
-                <button id="open-apikey-btn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-studio-700 bg-studio-100 hover:bg-studio-200/80 transition-colors flex items-center gap-1.5" title="Configure your GEMINI_API_KEY">
-                    <span id="apikey-status-dot" class="w-2 h-2 rounded-full bg-studio-400"></span>
-                    <span id="apikey-btn-label">API Key</span>
+                <button id="open-apikey-btn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-studio-700 bg-studio-100 hover:bg-studio-200/80 transition-colors flex items-center gap-1.5" title="Choose image model & resolution">
+                    <svg class="w-4 h-4 text-studio-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                    <span id="apikey-btn-label">Flash • 1K</span>
                 </button>
                 <button id="reset-all-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-studio-600 hover:text-studio-900 hover:bg-studio-100 transition-colors flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -823,27 +811,18 @@
     <script>
         /**
          * FitCheck AI - Virtual Clothing Try-On Application
-         * Uses Gemini 3.1 Flash Image (gemini-3.1-flash-image) for realistic
-         * image-to-image garment draping, strict face & garment preservation,
-         * interactive cropping, 2.5x magnifier item picking, and multi-pose angle generation.
+         * Uses Gemini 3.1 Flash Image / 3 Pro Image for realistic image-to-image
+         * garment draping, strict face & garment preservation, interactive cropping,
+         * 2.5x magnifier item picking, and multi-pose angle generation.
          */
 
         // =========================================================================
         // 1. APPLICATION STATE & CONFIGURATION
         // =========================================================================
-        const apiKey = ""; // Injected automatically by the runtime environment
-        const API_KEY_STORAGE_KEY = "fitcheck_gemini_api_key";
+        const apiKey = ""; // Injected automatically in preview; Vercel uses /api/gemini env var
         const MODEL_STORAGE_KEY = "fitcheck_gemini_model";
         const QUALITY_STORAGE_KEY = "fitcheck_gemini_quality";
         const DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image";
-
-        function getActiveApiKey() {
-            try {
-                const saved = localStorage.getItem(API_KEY_STORAGE_KEY);
-                if (saved && saved.trim()) return saved.trim();
-            } catch (_) {}
-            return apiKey;
-        }
 
         function getActiveModel() {
             try {
@@ -903,11 +882,12 @@
             isGenerating: false,
             isGeneratingPoses: false,
             poseCount: 4,
-            poses: [],              // [{ id, title, badge, status: 'loading'|'done'|'error', dataUrl, base64, mimeType }]
-            lookbook: [],           // [{ id, dataUrl, base64, mimeType, personDataUrl, timestamp, label, poses }]
+            poses: [],              // [{ id, title, badge, status, dataUrl, base64, mimeType }]
+            lookbook: [],           // [{ id, dataUrl, base64, mimeType, personDataUrl, label, poses }]
             activeLookbookId: null,
             cameraStream: null,
-            loadingInterval: null
+            loadingInterval: null,
+            useVercelProxy: null
         };
 
         // =========================================================================
@@ -946,19 +926,15 @@
             tryOnBtnText: document.getElementById('try-on-btn-text'),
             resetAllBtn: document.getElementById('reset-all-btn'),
 
-            // API Key Modal
+            // Quality Settings Modal
             openApiKeyBtn: document.getElementById('open-apikey-btn'),
-            apiKeyStatusDot: document.getElementById('apikey-status-dot'),
             apiKeyBtnLabel: document.getElementById('apikey-btn-label'),
             apiKeyModal: document.getElementById('apikey-modal'),
             closeApiKeyBtn: document.getElementById('close-apikey-btn'),
             cancelApiKeyBtn: document.getElementById('cancel-apikey-btn'),
-            clearApiKeyBtn: document.getElementById('clear-apikey-btn'),
             apiKeyForm: document.getElementById('apikey-form'),
-            apiKeyInput: document.getElementById('apikey-input'),
             modelSelect: document.getElementById('model-select'),
             qualitySelect: document.getElementById('quality-select'),
-            toggleApiKeyVisibility: document.getElementById('toggle-apikey-visibility'),
 
             // Camera Modal
             openCameraBtn: document.getElementById('open-camera-btn'),
@@ -1038,64 +1014,543 @@
         };
 
         // =========================================================================
-        // 3. UTILITIES (TOASTS, IMAGE PROCESSING & PIN GUIDE)
+        // 3. TOAST NOTIFICATIONS & IMAGE UPLOAD HELPERS
         // =========================================================================
         function showToast(message, type = 'info') {
-            const colors = {
-                info: 'bg-studio-900 text-white border-studio-800',
-                success: 'bg-emerald-900 text-white border-emerald-700',
-                error: 'bg-rose-900 text-white border-rose-700'
-            };
             const toast = document.createElement('div');
-            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+            const styles = {
+                success: 'bg-studio-900 text-white border-studio-800',
+                error: 'bg-rose-600 text-white border-rose-700',
+                info: 'bg-white text-studio-900 border-studio-200 shadow-lg'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border text-xs sm:text-sm font-medium shadow-xl transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
             toast.textContent = message;
             el.toastContainer.appendChild(toast);
 
             requestAnimationFrame(() => {
-                toast.classList.remove('opacity-0', 'translate-y-2');
+                toast.classList.remove('translate-y-2', 'opacity-0');
             });
 
             setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
+                toast.classList.add('translate-y-2', 'opacity-0');
                 setTimeout(() => toast.remove(), 300);
-            }, 3500);
+            }, 3400);
         }
 
-        function processImageFile(file, maxDimension = 1600) {
+        function updateTryOnButton() {
+            const ready = Boolean(state.person && state.garment) && !state.isGenerating;
+            el.tryOnBtn.disabled = !ready;
+            el.tryOnBtnText.textContent = state.isGenerating ? 'Generating Preview...' : 'Try On This Outfit';
+        }
+
+        function resizeImageDataUrl(dataUrl, maxDimension = 1280, quality = 0.88) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    let { width, height } = img;
+                    if (width > maxDimension || height > maxDimension) {
+                        if (width >= height) {
+                            height = Math.round((height * maxDimension) / width);
+                            width = maxDimension;
+                        } else {
+                            width = Math.round((width * maxDimension) / height);
+                            height = maxDimension;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const mimeType = 'image/jpeg';
+                    const outDataUrl = canvas.toDataURL(mimeType, quality);
+                    const base64 = outDataUrl.split(',')[1];
+                    resolve({ dataUrl: outDataUrl, base64, mimeType });
+                };
+                img.onerror = () => reject(new Error('Could not read the selected image.'));
+                img.src = dataUrl;
+            });
+        }
+
+        function processImageFile(file) {
             return new Promise((resolve, reject) => {
                 if (!file || !file.type.startsWith('image/')) {
                     reject(new Error('Please select a valid image file.'));
                     return;
                 }
                 const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        let { width, height } = img;
-                        if (width > maxDimension || height > maxDimension) {
-                            const ratio = Math.min(maxDimension / width, maxDimension / height);
-                            width = Math.round(width * ratio);
-                            height = Math.round(height * ratio);
-                        }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, width, height);
-                        ctx.drawImage(img, 0, 0, width, height);
-
-                        const mimeType = 'image/jpeg';
-                        const dataUrl = canvas.toDataURL(mimeType, 0.94);
-                        const base64 = dataUrl.split(',')[1];
-                        resolve({ dataUrl, base64, mimeType });
-                    };
-                    img.onerror = () => reject(new Error('Could not decode the image.'));
-                    img.src = e.target.result;
+                reader.onload = async (e) => {
+                    try {
+                        const resized = await resizeImageDataUrl(e.target.result, 1280, 0.88);
+                        resolve(resized);
+                    } catch (err) {
+                        reject(err);
+                    }
                 };
-                reader.onerror = () => reject(new Error('Failed to read the image file.'));
+                reader.onerror = () => reject(new Error('Failed to load image file.'));
                 reader.readAsDataURL(file);
             });
+        }
+
+        function setSlotImage(slot, imgObj) {
+            state[slot] = imgObj;
+            if (slot === 'person') {
+                el.personPreview.src = imgObj.dataUrl;
+                el.personPreview.classList.remove('hidden');
+                el.personEmpty.classList.add('hidden');
+                el.personCropBtn.classList.remove('hidden');
+                el.personClearBtn.classList.remove('hidden');
+            } else if (slot === 'garment') {
+                state.garmentPin = null;
+                updateGarmentPinBadge();
+                el.garmentPreview.src = imgObj.dataUrl;
+                el.garmentPreview.classList.remove('hidden');
+                el.garmentEmpty.classList.add('hidden');
+                el.garmentCropBtn.classList.remove('hidden');
+                el.garmentPickBtn.classList.remove('hidden');
+                el.garmentClearBtn.classList.remove('hidden');
+            }
+            updateTryOnButton();
+        }
+
+        function clearSlotImage(slot) {
+            state[slot] = null;
+            if (slot === 'person') {
+                el.personPreview.src = '';
+                el.personPreview.classList.add('hidden');
+                el.personEmpty.classList.remove('hidden');
+                el.personCropBtn.classList.add('hidden');
+                el.personClearBtn.classList.add('hidden');
+                el.personInput.value = '';
+            } else if (slot === 'garment') {
+                state.garmentPin = null;
+                updateGarmentPinBadge();
+                el.garmentPreview.src = '';
+                el.garmentPreview.classList.add('hidden');
+                el.garmentEmpty.classList.remove('hidden');
+                el.garmentCropBtn.classList.add('hidden');
+                el.garmentPickBtn.classList.add('hidden');
+                el.garmentClearBtn.classList.add('hidden');
+                el.garmentInput.value = '';
+            }
+            updateTryOnButton();
+        }
+
+        function setupDropzone(dropzone, input, slot) {
+            dropzone.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return;
+                input.click();
+            });
+
+            input.addEventListener('change', async () => {
+                const file = input.files?.[0];
+                if (!file) return;
+                try {
+                    const imgObj = await processImageFile(file);
+                    setSlotImage(slot, imgObj);
+                    showToast(slot === 'person' ? 'Your photo is ready!' : 'Clothing item added!', 'success');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            });
+
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('border-studio-900', 'bg-studio-100');
+            });
+
+            dropzone.addEventListener('dragleave', () => {
+                dropzone.classList.remove('border-studio-900', 'bg-studio-100');
+            });
+
+            dropzone.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('border-studio-900', 'bg-studio-100');
+                const file = e.dataTransfer?.files?.[0];
+                if (!file) return;
+                try {
+                    const imgObj = await processImageFile(file);
+                    setSlotImage(slot, imgObj);
+                    showToast(slot === 'person' ? 'Your photo is ready!' : 'Clothing item added!', 'success');
+                } catch (err) {
+                    showToast(err.message, 'error');
+                }
+            });
+        }
+
+        function setupClipboardPaste() {
+            window.addEventListener('paste', async (e) => {
+                const items = e.clipboardData?.items;
+                if (!items) return;
+                for (const item of items) {
+                    if (item.type.startsWith('image/')) {
+                        const file = item.getAsFile();
+                        if (!file) continue;
+                        e.preventDefault();
+                        try {
+                            const imgObj = await processImageFile(file);
+                            setSlotImage('garment', imgObj);
+                            showToast('Clothing screenshot pasted!', 'success');
+                        } catch (err) {
+                            showToast(err.message, 'error');
+                        }
+                        break;
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. CAMERA CAPTURE
+        // =========================================================================
+        async function openCamera() {
+            if (!navigator.mediaDevices?.getUserMedia) {
+                showToast('Camera is not supported in this browser.', 'error');
+                return;
+            }
+            try {
+                state.cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1440 } },
+                    audio: false
+                });
+                el.cameraVideo.srcObject = state.cameraStream;
+                el.cameraModal.classList.remove('hidden');
+                el.cameraModal.classList.add('flex');
+            } catch (err) {
+                showToast('Could not access camera. Please allow camera permissions.', 'error');
+            }
+        }
+
+        function closeCamera() {
+            if (state.cameraStream) {
+                state.cameraStream.getTracks().forEach((t) => t.stop());
+                state.cameraStream = null;
+            }
+            el.cameraVideo.srcObject = null;
+            el.cameraModal.classList.add('hidden');
+            el.cameraModal.classList.remove('flex');
+        }
+
+        async function capturePhoto() {
+            if (!el.cameraVideo.videoWidth) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = el.cameraVideo.videoWidth;
+            canvas.height = el.cameraVideo.videoHeight;
+            const ctx = canvas.getContext('2d');
+            // Mirror to match preview
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(el.cameraVideo, 0, 0, canvas.width, canvas.height);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            const resized = await resizeImageDataUrl(dataUrl, 1280, 0.88);
+            setSlotImage('person', resized);
+            closeCamera();
+            showToast('Photo captured!', 'success');
+        }
+
+        // =========================================================================
+        // 5. INTERACTIVE PHOTO CROPPER
+        // =========================================================================
+        const cropState = {
+            slot: null,
+            aspect: null, // null = free, or number width/height
+            box: { x: 0, y: 0, w: 0, h: 0 },
+            dragMode: null, // 'move' | 'nw' | 'ne' | 'sw' | 'se'
+            startPointer: { x: 0, y: 0 },
+            startBox: { x: 0, y: 0, w: 0, h: 0 }
+        };
+
+        function updateCropBoxUI() {
+            el.cropBox.style.left = `${cropState.box.x}px`;
+            el.cropBox.style.top = `${cropState.box.y}px`;
+            el.cropBox.style.width = `${cropState.box.w}px`;
+            el.cropBox.style.height = `${cropState.box.h}px`;
+        }
+
+        function resetCropBox() {
+            const stageW = el.cropSourceImg.clientWidth;
+            const stageH = el.cropSourceImg.clientHeight;
+            if (!stageW || !stageH) return;
+
+            if (!cropState.aspect) {
+                const pad = 0.06;
+                cropState.box = {
+                    x: Math.round(stageW * pad),
+                    y: Math.round(stageH * pad),
+                    w: Math.round(stageW * (1 - pad * 2)),
+                    h: Math.round(stageH * (1 - pad * 2))
+                };
+            } else {
+                const targetRatio = cropState.aspect;
+                let w = stageW * 0.88;
+                let h = w / targetRatio;
+                if (h > stageH * 0.88) {
+                    h = stageH * 0.88;
+                    w = h * targetRatio;
+                }
+                cropState.box = {
+                    x: Math.round((stageW - w) / 2),
+                    y: Math.round((stageH - h) / 2),
+                    w: Math.round(w),
+                    h: Math.round(h)
+                };
+            }
+            updateCropBoxUI();
+        }
+
+        function openCropModal(slot) {
+            const imgObj = state[slot];
+            if (!imgObj) return;
+            cropState.slot = slot;
+            cropState.aspect = null;
+            el.cropModalTitleText.textContent = slot === 'person' ? 'Crop Your Photo' : 'Crop Clothing Item';
+
+            el.cropAspectBtns.forEach((btn) => {
+                const isFree = btn.dataset.aspect === 'free';
+                btn.className = isFree
+                    ? 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors'
+                    : 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors';
+            });
+
+            el.cropSourceImg.onload = () => {
+                requestAnimationFrame(resetCropBox);
+            };
+            el.cropSourceImg.src = imgObj.dataUrl;
+            el.cropModal.classList.remove('hidden');
+            el.cropModal.classList.add('flex');
+        }
+
+        function closeCropModal() {
+            el.cropModal.classList.add('hidden');
+            el.cropModal.classList.remove('flex');
+            cropState.slot = null;
+            cropState.dragMode = null;
+        }
+
+        function rotateCropImage() {
+            const img = el.cropSourceImg;
+            if (!img.naturalWidth) return;
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalHeight;
+            canvas.height = img.naturalWidth;
+            const ctx = canvas.getContext('2d');
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate(Math.PI / 2);
+            ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+            img.onload = () => requestAnimationFrame(resetCropBox);
+            img.src = canvas.toDataURL('image/jpeg', 0.92);
+        }
+
+        async function applyCrop() {
+            const slot = cropState.slot;
+            const img = el.cropSourceImg;
+            if (!slot || !img.naturalWidth || !img.clientWidth) return;
+
+            const scaleX = img.naturalWidth / img.clientWidth;
+            const scaleY = img.naturalHeight / img.clientHeight;
+            const sx = Math.max(0, Math.round(cropState.box.x * scaleX));
+            const sy = Math.max(0, Math.round(cropState.box.y * scaleY));
+            const sw = Math.max(20, Math.min(img.naturalWidth - sx, Math.round(cropState.box.w * scaleX)));
+            const sh = Math.max(20, Math.min(img.naturalHeight - sy, Math.round(cropState.box.h * scaleY)));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = sw;
+            canvas.height = sh;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+
+            const cropped = await resizeImageDataUrl(canvas.toDataURL('image/jpeg', 0.92), 1280, 0.88);
+            setSlotImage(slot, cropped);
+            closeCropModal();
+            showToast('Crop applied!', 'success');
+        }
+
+        function setupCropperEvents() {
+            el.personCropBtn.addEventListener('click', (e) => { e.stopPropagation(); openCropModal('person'); });
+            el.garmentCropBtn.addEventListener('click', (e) => { e.stopPropagation(); openCropModal('garment'); });
+            el.closeCropBtn.addEventListener('click', closeCropModal);
+            el.cancelCropBtn.addEventListener('click', closeCropModal);
+            el.cropRotateBtn.addEventListener('click', rotateCropImage);
+            el.cropResetBtn.addEventListener('click', resetCropBox);
+            el.applyCropBtn.addEventListener('click', applyCrop);
+
+            el.cropAspectBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.dataset.aspect;
+                    cropState.aspect = val === 'free' ? null : parseFloat(val);
+                    el.cropAspectBtns.forEach((b) => {
+                        const active = b === btn;
+                        b.className = active
+                            ? 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors'
+                            : 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors';
+                    });
+                    resetCropBox();
+                });
+            });
+
+            const getPointer = (e) => {
+                const pt = e.touches ? e.touches[0] : e;
+                return { x: pt.clientX, y: pt.clientY };
+            };
+
+            const onDragStart = (e, mode) => {
+                e.preventDefault();
+                e.stopPropagation();
+                cropState.dragMode = mode;
+                cropState.startPointer = getPointer(e);
+                cropState.startBox = { ...cropState.box };
+            };
+
+            el.cropBox.addEventListener('mousedown', (e) => {
+                if (e.target.closest('.crop-handle')) return;
+                onDragStart(e, 'move');
+            });
+            el.cropBox.addEventListener('touchstart', (e) => {
+                if (e.target.closest('.crop-handle')) return;
+                onDragStart(e, 'move');
+            }, { passive: false });
+
+            el.cropHandles.forEach((handle) => {
+                const mode = handle.dataset.handle;
+                handle.addEventListener('mousedown', (e) => onDragStart(e, mode));
+                handle.addEventListener('touchstart', (e) => onDragStart(e, mode), { passive: false });
+            });
+
+            const onDragMove = (e) => {
+                if (!cropState.dragMode) return;
+                const stageW = el.cropSourceImg.clientWidth;
+                const stageH = el.cropSourceImg.clientHeight;
+                if (!stageW || !stageH) return;
+
+                const pt = getPointer(e);
+                const dx = pt.x - cropState.startPointer.x;
+                const dy = pt.y - cropState.startPointer.y;
+                const sb = cropState.startBox;
+                const minSize = 48;
+
+                let { x, y, w, h } = sb;
+
+                if (cropState.dragMode === 'move') {
+                    x = Math.max(0, Math.min(stageW - w, sb.x + dx));
+                    y = Math.max(0, Math.min(stageH - h, sb.y + dy));
+                } else {
+                    if (cropState.dragMode.includes('e')) {
+                        w = Math.max(minSize, Math.min(stageW - sb.x, sb.w + dx));
+                    }
+                    if (cropState.dragMode.includes('s')) {
+                        h = Math.max(minSize, Math.min(stageH - sb.y, sb.h + dy));
+                    }
+                    if (cropState.dragMode.includes('w')) {
+                        const newX = Math.max(0, Math.min(sb.x + sb.w - minSize, sb.x + dx));
+                        w = sb.x + sb.w - newX;
+                        x = newX;
+                    }
+                    if (cropState.dragMode.includes('n')) {
+                        const newY = Math.max(0, Math.min(sb.y + sb.h - minSize, sb.y + dy));
+                        h = sb.y + sb.h - newY;
+                        y = newY;
+                    }
+
+                    if (cropState.aspect) {
+                        h = w / cropState.aspect;
+                        if (y + h > stageH) {
+                            h = stageH - y;
+                            w = h * cropState.aspect;
+                        }
+                        if (x + w > stageW) {
+                            w = stageW - x;
+                            h = w / cropState.aspect;
+                        }
+                    }
+                }
+
+                cropState.box = { x, y, w, h };
+                updateCropBoxUI();
+            };
+
+            const onDragEnd = () => { cropState.dragMode = null; };
+
+            window.addEventListener('mousemove', onDragMove);
+            window.addEventListener('touchmove', onDragMove, { passive: false });
+            window.addEventListener('mouseup', onDragEnd);
+            window.addEventListener('touchend', onDragEnd);
+        }
+
+        // =========================================================================
+        // 6. INTERACTIVE ITEM PICKER & 2.5x MAGNIFIER LOUPE
+        // =========================================================================
+        const pickState = {
+            xNorm: null,
+            yNorm: null,
+            label: 'Marked Item',
+            isTouching: false
+        };
+
+        function updateGarmentPinBadge() {
+            if (state.garmentPin) {
+                el.garmentPinBadgeText.textContent = `Only: ${state.garmentPin.label}`;
+                el.garmentPinBadge.classList.remove('hidden');
+            } else {
+                el.garmentPinBadge.classList.add('hidden');
+            }
+        }
+
+        function updatePickPinUI() {
+            if (pickState.xNorm === null || pickState.yNorm === null) {
+                el.pickPin.classList.add('hidden');
+                return;
+            }
+            el.pickPin.style.left = `${pickState.xNorm * 100}%`;
+            el.pickPin.style.top = `${pickState.yNorm * 100}%`;
+            el.pickPin.classList.remove('hidden');
+        }
+
+        function updateLoupe(clientX, clientY) {
+            const rect = el.pickSourceImg.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+            const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
+            const zoom = 2.5;
+            const loupeSize = 112; // w-28 = 112px
+
+            el.pickLoupe.style.backgroundImage = `url("${el.pickSourceImg.src}")`;
+            el.pickLoupe.style.backgroundSize = `${rect.width * zoom}px ${rect.height * zoom}px`;
+            el.pickLoupe.style.backgroundPosition = `${-(relX * zoom - loupeSize / 2)}px ${-(relY * zoom - loupeSize / 2)}px`;
+
+            // Offset loupe slightly above cursor/finger so it stays visible
+            const left = Math.max(0, Math.min(rect.width - loupeSize, relX - loupeSize / 2));
+            const top = Math.max(-24, relY - loupeSize - 18);
+            el.pickLoupe.style.left = `${left}px`;
+            el.pickLoupe.style.top = `${top}px`;
+            el.pickLoupe.classList.remove('hidden');
+        }
+
+        function openPickModal() {
+            if (!state.garment) return;
+            pickState.xNorm = state.garmentPin ? state.garmentPin.xNorm : null;
+            pickState.yNorm = state.garmentPin ? state.garmentPin.yNorm : null;
+            pickState.label = state.garmentPin ? state.garmentPin.label : 'Marked Item';
+
+            el.pickLabelBtns.forEach((btn) => {
+                const active = btn.dataset.label === pickState.label;
+                btn.className = active
+                    ? 'pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors'
+                    : 'pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors';
+            });
+
+            el.pickSourceImg.src = state.garment.dataUrl;
+            el.pickLoupe.classList.add('hidden');
+            updatePickPinUI();
+            el.pickModal.classList.remove('hidden');
+            el.pickModal.classList.add('flex');
+        }
+
+        function closePickModal() {
+            el.pickModal.classList.add('hidden');
+            el.pickModal.classList.remove('flex');
+            el.pickLoupe.classList.add('hidden');
         }
 
         function createMarkedGarmentImage(garmentObj, pin) {
@@ -1110,593 +1565,78 @@
 
                     const cx = pin.xNorm * canvas.width;
                     const cy = pin.yNorm * canvas.height;
-                    const radius = Math.max(20, Math.min(canvas.width, canvas.height) * 0.048);
+                    const r = Math.max(18, Math.round(Math.min(canvas.width, canvas.height) * 0.045));
 
-                    // Outer dark halo
+                    // High-contrast target ring for AI visual grounding
                     ctx.beginPath();
-                    ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
-                    ctx.strokeStyle = 'rgba(0,0,0,0.65)';
-                    ctx.lineWidth = Math.max(4, radius * 0.24);
-                    ctx.stroke();
-
-                    // Bright magenta/red target ring
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-                    ctx.strokeStyle = '#ff0044';
-                    ctx.lineWidth = Math.max(3.5, radius * 0.2);
-                    ctx.stroke();
-
-                    // White inner ring
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, radius * 0.55, 0, Math.PI * 2);
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.lineWidth = Math.max(4, r * 0.25);
                     ctx.strokeStyle = '#ffffff';
-                    ctx.lineWidth = Math.max(2, radius * 0.12);
                     ctx.stroke();
 
-                    // Center dot
                     ctx.beginPath();
-                    ctx.arc(cx, cy, Math.max(5, radius * 0.22), 0, Math.PI * 2);
-                    ctx.fillStyle = '#ff0044';
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.lineWidth = Math.max(2, r * 0.14);
+                    ctx.strokeStyle = '#e11d48';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, Math.max(4, r * 0.2), 0, Math.PI * 2);
+                    ctx.fillStyle = '#e11d48';
                     ctx.fill();
 
-                    const mimeType = 'image/jpeg';
-                    const dataUrl = canvas.toDataURL(mimeType, 0.92);
-                    resolve({ dataUrl, base64: dataUrl.split(',')[1], mimeType });
+                    const outDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+                    resolve({
+                        dataUrl: outDataUrl,
+                        base64: outDataUrl.split(',')[1],
+                        mimeType: 'image/jpeg'
+                    });
                 };
-                img.onerror = () => reject(new Error('Failed to build item marker guide.'));
+                img.onerror = () => reject(new Error('Could not create target guide.'));
                 img.src = garmentObj.dataUrl;
             });
         }
 
-        function updateTryOnButton() {
-            const ready = Boolean(state.person && state.garment && !state.isGenerating);
-            el.tryOnBtn.disabled = !ready;
-        }
-
-        function updateGarmentPinBadge() {
-            if (state.garment && state.garmentPin) {
-                el.garmentPinBadgeText.textContent = `Only: ${state.garmentPin.label}`;
-                el.garmentPinBadge.classList.remove('hidden');
-            } else {
-                el.garmentPinBadge.classList.add('hidden');
-            }
-        }
-
-        // =========================================================================
-        // 4. UPLOAD, DRAG-DROP, CLIPBOARD PASTE & CAMERA
-        // =========================================================================
-        function setSlotImage(slot, imageObj) {
-            state[slot] = imageObj;
-            const previewEl = slot === 'person' ? el.personPreview : el.garmentPreview;
-            const emptyEl = slot === 'person' ? el.personEmpty : el.garmentEmpty;
-            const clearBtn = slot === 'person' ? el.personClearBtn : el.garmentClearBtn;
-            const cropBtn = slot === 'person' ? el.personCropBtn : el.garmentCropBtn;
-
-            previewEl.src = imageObj.dataUrl;
-            previewEl.classList.remove('hidden');
-            emptyEl.classList.add('hidden');
-            clearBtn.classList.remove('hidden');
-            cropBtn.classList.remove('hidden');
-
-            if (slot === 'garment') {
-                state.garmentPin = null;
-                el.garmentPickBtn.classList.remove('hidden');
-                updateGarmentPinBadge();
-            }
-
-            updateTryOnButton();
-        }
-
-        function clearSlotImage(slot) {
-            state[slot] = null;
-            const previewEl = slot === 'person' ? el.personPreview : el.garmentPreview;
-            const emptyEl = slot === 'person' ? el.personEmpty : el.garmentEmpty;
-            const clearBtn = slot === 'person' ? el.personClearBtn : el.garmentClearBtn;
-            const cropBtn = slot === 'person' ? el.personCropBtn : el.garmentCropBtn;
-            const inputEl = slot === 'person' ? el.personInput : el.garmentInput;
-
-            previewEl.src = '';
-            previewEl.classList.add('hidden');
-            emptyEl.classList.remove('hidden');
-            clearBtn.classList.add('hidden');
-            cropBtn.classList.add('hidden');
-            inputEl.value = '';
-
-            if (slot === 'garment') {
-                state.garmentPin = null;
-                el.garmentPickBtn.classList.add('hidden');
-                updateGarmentPinBadge();
-            }
-
-            updateTryOnButton();
-        }
-
-        function setupDropzone(dropzoneEl, inputEl, slot) {
-            dropzoneEl.addEventListener('click', () => inputEl.click());
-
-            inputEl.addEventListener('change', async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                try {
-                    const processed = await processImageFile(file);
-                    setSlotImage(slot, processed);
-                    showToast(slot === 'person' ? 'Your photo is ready!' : 'Clothing item loaded!', 'success');
-                } catch (err) {
-                    showToast(err.message || 'Could not load image.', 'error');
-                }
-            });
-
-            dropzoneEl.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                dropzoneEl.classList.add('border-studio-900', 'bg-studio-100');
-            });
-
-            dropzoneEl.addEventListener('dragleave', () => {
-                dropzoneEl.classList.remove('border-studio-900', 'bg-studio-100');
-            });
-
-            dropzoneEl.addEventListener('drop', async (e) => {
-                e.preventDefault();
-                dropzoneEl.classList.remove('border-studio-900', 'bg-studio-100');
-                const file = e.dataTransfer?.files?.[0];
-                if (!file) return;
-                try {
-                    const processed = await processImageFile(file);
-                    setSlotImage(slot, processed);
-                    showToast(slot === 'person' ? 'Your photo is ready!' : 'Clothing item loaded!', 'success');
-                } catch (err) {
-                    showToast(err.message || 'Could not load dropped image.', 'error');
-                }
-            });
-        }
-
-        function setupClipboardPaste() {
-            window.addEventListener('paste', async (e) => {
-                const items = e.clipboardData?.items;
-                if (!items) return;
-                for (const item of items) {
-                    if (item.type && item.type.startsWith('image/')) {
-                        const file = item.getAsFile();
-                        if (!file) continue;
-                        e.preventDefault();
-                        try {
-                            const processed = await processImageFile(file);
-                            setSlotImage('garment', processed);
-                            showToast('Screenshot pasted into Clothing Item!', 'success');
-                        } catch (err) {
-                            showToast(err.message || 'Could not paste screenshot.', 'error');
-                        }
-                        break;
-                    }
-                }
-            });
-        }
-
-        async function openCamera() {
-            try {
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    showToast('Camera is not supported in this browser.', 'error');
-                    return;
-                }
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'user' },
-                    audio: false
-                });
-                state.cameraStream = stream;
-                el.cameraVideo.srcObject = stream;
-                el.cameraModal.classList.remove('hidden');
-                el.cameraModal.classList.add('flex');
-            } catch (err) {
-                console.error('Camera error:', err);
-                showToast('Could not access camera. Please check permissions.', 'error');
-            }
-        }
-
-        function closeCamera() {
-            if (state.cameraStream) {
-                state.cameraStream.getTracks().forEach((track) => track.stop());
-                state.cameraStream = null;
-            }
-            el.cameraVideo.srcObject = null;
-            el.cameraModal.classList.add('hidden');
-            el.cameraModal.classList.remove('flex');
-        }
-
-        function capturePhoto() {
-            const video = el.cameraVideo;
-            if (!video.videoWidth || !video.videoHeight) return;
-
-            const canvas = document.createElement('canvas');
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            const ctx = canvas.getContext('2d');
-
-            // Un-mirror capture to match live selfie preview
-            ctx.translate(canvas.width, 0);
-            ctx.scale(-1, 1);
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-            const mimeType = 'image/jpeg';
-            const dataUrl = canvas.toDataURL(mimeType, 0.94);
-            const base64 = dataUrl.split(',')[1];
-
-            setSlotImage('person', { dataUrl, base64, mimeType });
-            closeCamera();
-            showToast('Photo captured!', 'success');
-        }
-
-        // =========================================================================
-        // 5. INTERACTIVE PHOTO CROPPER (TOUCH & MOUSE)
-        // =========================================================================
-        const cropState = {
-            slot: null,
-            workingDataUrl: null,
-            aspect: null, // null = free, or width/height ratio
-            box: { x: 0, y: 0, w: 0, h: 0 },
-            stageW: 0,
-            stageH: 0,
-            dragMode: null, // 'move' | 'nw' | 'ne' | 'sw' | 'se'
-            startClientX: 0,
-            startClientY: 0,
-            startBox: null
-        };
-
-        function updateCropBoxUI() {
-            el.cropBox.style.left = `${cropState.box.x}px`;
-            el.cropBox.style.top = `${cropState.box.y}px`;
-            el.cropBox.style.width = `${cropState.box.w}px`;
-            el.cropBox.style.height = `${cropState.box.h}px`;
-        }
-
-        function initCropBox(aspect = null) {
-            const rect = el.cropSourceImg.getBoundingClientRect();
-            cropState.stageW = rect.width;
-            cropState.stageH = rect.height;
-            if (!cropState.stageW || !cropState.stageH) return;
-
-            const pad = Math.min(cropState.stageW, cropState.stageH) * 0.06;
-            let w = cropState.stageW - pad * 2;
-            let h = cropState.stageH - pad * 2;
-
-            if (aspect) {
-                if (w / h > aspect) {
-                    w = h * aspect;
-                } else {
-                    h = w / aspect;
-                }
-            }
-
-            cropState.box = {
-                x: (cropState.stageW - w) / 2,
-                y: (cropState.stageH - h) / 2,
-                w,
-                h
-            };
-            updateCropBoxUI();
-        }
-
-        function openCropModal(slot) {
-            const imgObj = state[slot];
-            if (!imgObj) return;
-            cropState.slot = slot;
-            cropState.workingDataUrl = imgObj.dataUrl;
-            cropState.aspect = null;
-
-            el.cropModalTitleText.textContent = slot === 'person' ? 'Crop Your Photo' : 'Crop Clothing Item';
-            el.cropAspectBtns.forEach((btn) => {
-                const isFree = btn.dataset.aspect === 'free';
-                btn.className = isFree
-                    ? 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors'
-                    : 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors';
-            });
-
-            el.cropModal.classList.remove('hidden');
-            el.cropModal.classList.add('flex');
-
-            el.cropSourceImg.onload = () => {
-                requestAnimationFrame(() => initCropBox(cropState.aspect));
-            };
-            el.cropSourceImg.src = cropState.workingDataUrl;
-        }
-
-        function closeCropModal() {
-            el.cropModal.classList.add('hidden');
-            el.cropModal.classList.remove('flex');
-            cropState.slot = null;
-            cropState.dragMode = null;
-        }
-
-        function rotateCropSource() {
-            if (!cropState.workingDataUrl) return;
-            const img = new Image();
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                canvas.width = img.naturalHeight;
-                canvas.height = img.naturalWidth;
-                const ctx = canvas.getContext('2d');
-                ctx.translate(canvas.width / 2, canvas.height / 2);
-                ctx.rotate(Math.PI / 2);
-                ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
-                cropState.workingDataUrl = canvas.toDataURL('image/jpeg', 0.95);
-                el.cropSourceImg.onload = () => {
-                    requestAnimationFrame(() => initCropBox(cropState.aspect));
-                };
-                el.cropSourceImg.src = cropState.workingDataUrl;
-            };
-            img.src = cropState.workingDataUrl;
-        }
-
-        function applyCrop() {
-            if (!cropState.slot || !cropState.stageW || !cropState.stageH) return;
-            const img = new Image();
-            img.onload = () => {
-                const scaleX = img.naturalWidth / cropState.stageW;
-                const scaleY = img.naturalHeight / cropState.stageH;
-
-                const sx = Math.max(0, Math.round(cropState.box.x * scaleX));
-                const sy = Math.max(0, Math.round(cropState.box.y * scaleY));
-                const sw = Math.max(20, Math.min(img.naturalWidth - sx, Math.round(cropState.box.w * scaleX)));
-                const sh = Math.max(20, Math.min(img.naturalHeight - sy, Math.round(cropState.box.h * scaleY)));
-
-                const maxDim = 1400;
-                let outW = sw;
-                let outH = sh;
-                if (outW > maxDim || outH > maxDim) {
-                    const r = Math.min(maxDim / outW, maxDim / outH);
-                    outW = Math.round(outW * r);
-                    outH = Math.round(outH * r);
-                }
-
-                const canvas = document.createElement('canvas');
-                canvas.width = outW;
-                canvas.height = outH;
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, outW, outH);
-                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
-
-                const mimeType = 'image/jpeg';
-                const dataUrl = canvas.toDataURL(mimeType, 0.94);
-                const base64 = dataUrl.split(',')[1];
-                const targetSlot = cropState.slot;
-
-                setSlotImage(targetSlot, { dataUrl, base64, mimeType });
-                closeCropModal();
-                showToast('Photo cropped successfully!', 'success');
-            };
-            img.src = cropState.workingDataUrl;
-        }
-
-        function setupCropperEvents() {
-            el.personCropBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                openCropModal('person');
-            });
-            el.garmentCropBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                openCropModal('garment');
-            });
-            el.closeCropBtn.addEventListener('click', closeCropModal);
-            el.cancelCropBtn.addEventListener('click', closeCropModal);
-            el.applyCropBtn.addEventListener('click', applyCrop);
-            el.cropRotateBtn.addEventListener('click', rotateCropSource);
-            el.cropResetBtn.addEventListener('click', () => {
-                if (!cropState.slot || !state[cropState.slot]) return;
-                cropState.workingDataUrl = state[cropState.slot].dataUrl;
-                cropState.aspect = null;
-                el.cropSourceImg.onload = () => requestAnimationFrame(() => initCropBox(null));
-                el.cropSourceImg.src = cropState.workingDataUrl;
-            });
-
-            el.cropAspectBtns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    cropState.aspect = btn.dataset.aspect === 'free' ? null : parseFloat(btn.dataset.aspect);
-                    el.cropAspectBtns.forEach((b) => {
-                        const active = b === btn;
-                        b.className = active
-                            ? 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors'
-                            : 'crop-aspect-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors';
-                    });
-                    initCropBox(cropState.aspect);
-                });
-            });
-
-            const startDrag = (clientX, clientY, mode) => {
-                const rect = el.cropSourceImg.getBoundingClientRect();
-                cropState.stageW = rect.width;
-                cropState.stageH = rect.height;
-                cropState.dragMode = mode;
-                cropState.startClientX = clientX;
-                cropState.startClientY = clientY;
-                cropState.startBox = { ...cropState.box };
-            };
-
-            el.cropBox.addEventListener('mousedown', (e) => {
-                const handle = e.target.closest('.crop-handle');
-                e.preventDefault();
-                startDrag(e.clientX, e.clientY, handle ? handle.dataset.handle : 'move');
-            });
-            el.cropBox.addEventListener('touchstart', (e) => {
-                const handle = e.target.closest('.crop-handle');
-                if (!e.touches[0]) return;
-                e.preventDefault();
-                startDrag(e.touches[0].clientX, e.touches[0].clientY, handle ? handle.dataset.handle : 'move');
-            }, { passive: false });
-
-            const onDragMove = (clientX, clientY) => {
-                if (!cropState.dragMode || !cropState.startBox) return;
-                const dx = clientX - cropState.startClientX;
-                const dy = clientY - cropState.startClientY;
-                const sb = cropState.startBox;
-                const minSize = 44;
-                const maxW = cropState.stageW;
-                const maxH = cropState.stageH;
-
-                if (cropState.dragMode === 'move') {
-                    cropState.box.x = Math.max(0, Math.min(maxW - sb.w, sb.x + dx));
-                    cropState.box.y = Math.max(0, Math.min(maxH - sb.h, sb.y + dy));
-                    updateCropBoxUI();
-                    return;
-                }
-
-                let { x, y, w, h } = sb;
-                const mode = cropState.dragMode;
-
-                if (mode.includes('e')) {
-                    w = Math.max(minSize, Math.min(maxW - x, sb.w + dx));
-                }
-                if (mode.includes('s')) {
-                    h = Math.max(minSize, Math.min(maxH - y, sb.h + dy));
-                }
-                if (mode.includes('w')) {
-                    const newX = Math.max(0, Math.min(sb.x + sb.w - minSize, sb.x + dx));
-                    w = sb.x + sb.w - newX;
-                    x = newX;
-                }
-                if (mode.includes('n')) {
-                    const newY = Math.max(0, Math.min(sb.y + sb.h - minSize, sb.y + dy));
-                    h = sb.y + sb.h - newY;
-                    y = newY;
-                }
-
-                if (cropState.aspect) {
-                    const aspect = cropState.aspect;
-                    if (w / h > aspect) {
-                        w = h * aspect;
-                    } else {
-                        h = w / aspect;
-                    }
-                    if (mode.includes('w')) x = sb.x + sb.w - w;
-                    if (mode.includes('n')) y = sb.y + sb.h - h;
-                    if (x < 0) { x = 0; w = Math.min(w, maxW); h = w / aspect; }
-                    if (y < 0) { y = 0; h = Math.min(h, maxH); w = h * aspect; }
-                    if (x + w > maxW) { w = maxW - x; h = w / aspect; }
-                    if (y + h > maxH) { h = maxH - y; w = h * aspect; }
-                }
-
-                cropState.box = { x, y, w, h };
-                updateCropBoxUI();
-            };
-
-            window.addEventListener('mousemove', (e) => onDragMove(e.clientX, e.clientY));
-            window.addEventListener('touchmove', (e) => {
-                if (cropState.dragMode && e.touches[0]) {
-                    e.preventDefault();
-                    onDragMove(e.touches[0].clientX, e.touches[0].clientY);
-                }
-            }, { passive: false });
-
-            const endDrag = () => { cropState.dragMode = null; };
-            window.addEventListener('mouseup', endDrag);
-            window.addEventListener('touchend', endDrag);
-        }
-
-        // =========================================================================
-        // 6. INTERACTIVE ITEM PICKER & 2.5x MAGNIFIER LOUPE
-        // =========================================================================
-        const pickState = {
-            tempPin: null,   // { xNorm, yNorm }
-            label: 'Marked Item',
-            isTouching: false
-        };
-
-        function positionPickPin() {
-            if (!pickState.tempPin) {
-                el.pickPin.classList.add('hidden');
-                return;
-            }
-            el.pickPin.style.left = `${pickState.tempPin.xNorm * 100}%`;
-            el.pickPin.style.top = `${pickState.tempPin.yNorm * 100}%`;
-            el.pickPin.classList.remove('hidden');
-        }
-
-        function updateLoupeAt(clientX, clientY, isTouch = false) {
-            const rect = el.pickSourceImg.getBoundingClientRect();
-            if (!rect.width || !rect.height) return;
-
-            const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
-            const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
-
-            const zoom = 2.5;
-            const loupeSize = 112;
-            const bgW = rect.width * zoom;
-            const bgH = rect.height * zoom;
-            const bgX = -(relX * zoom - loupeSize / 2);
-            const bgY = -(relY * zoom - loupeSize / 2);
-
-            el.pickLoupe.style.backgroundImage = `url(${el.pickSourceImg.src})`;
-            el.pickLoupe.style.backgroundSize = `${bgW}px ${bgH}px`;
-            el.pickLoupe.style.backgroundPosition = `${bgX}px ${bgY}px`;
-
-            // Offset loupe above finger on touch, or slightly above cursor on desktop
-            const offsetY = isTouch ? -loupeSize - 24 : -loupeSize / 2;
-            const offsetX = isTouch ? -loupeSize / 2 : 18;
-            let left = relX + offsetX;
-            let top = relY + offsetY;
-
-            // Keep loupe roughly visible inside stage
-            if (left + loupeSize > rect.width + 20) left = relX - loupeSize - 18;
-            if (top < -20) top = relY + 20;
-
-            el.pickLoupe.style.left = `${left}px`;
-            el.pickLoupe.style.top = `${top}px`;
-            el.pickLoupe.classList.remove('hidden');
-
-            return { xNorm: relX / rect.width, yNorm: relY / rect.height };
-        }
-
-        function openPickModal() {
-            if (!state.garment) return;
-            pickState.tempPin = state.garmentPin ? { xNorm: state.garmentPin.xNorm, yNorm: state.garmentPin.yNorm } : null;
-            pickState.label = state.garmentPin ? state.garmentPin.label : 'Marked Item';
-
-            el.pickLabelBtns.forEach((btn) => {
-                const active = btn.dataset.label === pickState.label;
-                btn.className = active
-                    ? 'pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-studio-900 text-white transition-colors'
-                    : 'pick-label-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-studio-700 border border-studio-200 hover:border-studio-400 transition-colors';
-            });
-
-            el.pickSourceImg.src = state.garment.dataUrl;
-            el.pickLoupe.classList.add('hidden');
-            positionPickPin();
-
-            el.pickModal.classList.remove('hidden');
-            el.pickModal.classList.add('flex');
-        }
-
-        function closePickModal() {
-            el.pickModal.classList.add('hidden');
-            el.pickModal.classList.remove('flex');
-            el.pickLoupe.classList.add('hidden');
-        }
-
         function setupItemPickerEvents() {
-            el.garmentPickBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                openPickModal();
-            });
+            el.garmentPickBtn.addEventListener('click', (e) => { e.stopPropagation(); openPickModal(); });
             el.garmentPinClearBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 state.garmentPin = null;
                 updateGarmentPinBadge();
-                showToast('Item pin cleared — will try on full garment.', 'info');
+                showToast('Item pin cleared — full garment will be tried on.', 'info');
             });
 
             el.closePickBtn.addEventListener('click', closePickModal);
             el.cancelPickBtn.addEventListener('click', closePickModal);
 
             el.clearPickBtn.addEventListener('click', () => {
+                pickState.xNorm = null;
+                pickState.yNorm = null;
                 state.garmentPin = null;
-                pickState.tempPin = null;
+                updatePickPinUI();
                 updateGarmentPinBadge();
                 closePickModal();
-                showToast('Pin cleared — will try on the full clothing photo.', 'info');
+                showToast('Cleared item pin.', 'info');
+            });
+
+            el.applyPickBtn.addEventListener('click', () => {
+                if (pickState.xNorm === null || pickState.yNorm === null) {
+                    showToast('Tap directly on the exact item you want to try on.', 'error');
+                    return;
+                }
+                state.garmentPin = {
+                    xNorm: pickState.xNorm,
+                    yNorm: pickState.yNorm,
+                    label: pickState.label
+                };
+                updateGarmentPinBadge();
+                closePickModal();
+                showToast(`Selected: ${pickState.label}`, 'success');
             });
 
             el.pickLabelBtns.forEach((btn) => {
                 btn.addEventListener('click', () => {
-                    pickState.label = btn.dataset.label;
+                    pickState.label = btn.dataset.label || 'Marked Item';
                     el.pickLabelBtns.forEach((b) => {
                         const active = b === btn;
                         b.className = active
@@ -1706,96 +1646,53 @@
                 });
             });
 
-            el.pickStage.addEventListener('mousemove', (e) => {
-                updateLoupeAt(e.clientX, e.clientY, false);
-            });
-            el.pickStage.addEventListener('mouseleave', () => {
-                el.pickLoupe.classList.add('hidden');
-            });
-            el.pickStage.addEventListener('click', (e) => {
-                const pos = updateLoupeAt(e.clientX, e.clientY, false);
-                if (pos) {
-                    pickState.tempPin = pos;
-                    positionPickPin();
-                }
-            });
+            const setPinFromClient = (clientX, clientY) => {
+                const rect = el.pickSourceImg.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                pickState.xNorm = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                pickState.yNorm = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+                updatePickPinUI();
+            };
+
+            el.pickStage.addEventListener('mousemove', (e) => updateLoupe(e.clientX, e.clientY));
+            el.pickStage.addEventListener('mouseleave', () => el.pickLoupe.classList.add('hidden'));
+            el.pickStage.addEventListener('click', (e) => setPinFromClient(e.clientX, e.clientY));
 
             el.pickStage.addEventListener('touchstart', (e) => {
                 if (!e.touches[0]) return;
                 e.preventDefault();
                 pickState.isTouching = true;
-                const pos = updateLoupeAt(e.touches[0].clientX, e.touches[0].clientY, true);
-                if (pos) {
-                    pickState.tempPin = pos;
-                    positionPickPin();
-                }
+                updateLoupe(e.touches[0].clientX, e.touches[0].clientY);
+                setPinFromClient(e.touches[0].clientX, e.touches[0].clientY);
             }, { passive: false });
 
             el.pickStage.addEventListener('touchmove', (e) => {
                 if (!pickState.isTouching || !e.touches[0]) return;
                 e.preventDefault();
-                const pos = updateLoupeAt(e.touches[0].clientX, e.touches[0].clientY, true);
-                if (pos) {
-                    pickState.tempPin = pos;
-                    positionPickPin();
-                }
+                updateLoupe(e.touches[0].clientX, e.touches[0].clientY);
+                setPinFromClient(e.touches[0].clientX, e.touches[0].clientY);
             }, { passive: false });
 
             el.pickStage.addEventListener('touchend', () => {
                 pickState.isTouching = false;
                 el.pickLoupe.classList.add('hidden');
             });
-
-            el.applyPickBtn.addEventListener('click', () => {
-                if (!pickState.tempPin) {
-                    showToast('Tap on the exact clothing item on the photo first.', 'info');
-                    return;
-                }
-                state.garmentPin = {
-                    xNorm: pickState.tempPin.xNorm,
-                    yNorm: pickState.tempPin.yNorm,
-                    label: pickState.label
-                };
-                updateGarmentPinBadge();
-                closePickModal();
-                showToast(`Selected: ${state.garmentPin.label}`, 'success');
-            });
         }
 
         // =========================================================================
-        // 7. GEMINI IMAGE API & API KEY SETTINGS
+        // 7. GEMINI IMAGE API & QUALITY SETTINGS
         // =========================================================================
         function updateApiKeyBadge() {
-            let hasCustomKey = false;
-            try {
-                hasCustomKey = Boolean((localStorage.getItem(API_KEY_STORAGE_KEY) || '').trim());
-            } catch (_) {}
-
             const modelShort = getActiveModel() === 'gemini-3-pro-image' ? 'Pro' : 'Flash';
             const quality = getActiveQuality();
-
-            if (hasCustomKey) {
-                el.apiKeyStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-                el.apiKeyBtnLabel.textContent = `${modelShort} • ${quality}`;
-            } else {
-                el.apiKeyStatusDot.className = 'w-2 h-2 rounded-full bg-studio-400';
-                el.apiKeyBtnLabel.textContent = 'API Key';
-            }
+            el.apiKeyBtnLabel.textContent = `${modelShort} • ${quality}`;
         }
 
         function openApiKeyModal() {
-            let saved = '';
-            try {
-                saved = localStorage.getItem(API_KEY_STORAGE_KEY) || '';
-            } catch (_) {}
-            el.apiKeyInput.value = saved;
             el.modelSelect.value = getActiveModel();
             el.qualitySelect.value = getActiveQuality();
-            el.apiKeyInput.type = 'password';
-            el.toggleApiKeyVisibility.textContent = 'Show';
             el.apiKeyModal.classList.remove('hidden');
             el.apiKeyModal.classList.add('flex');
-            setTimeout(() => el.apiKeyInput.focus(), 50);
         }
 
         function closeApiKeyModal() {
@@ -1804,7 +1701,6 @@
         }
 
         async function callGeminiImageAPI(contents, retries = 2) {
-            const activeKey = getActiveApiKey();
             const activeModel = getActiveModel();
             const activeQuality = getActiveQuality();
 
@@ -1820,8 +1716,8 @@
                 generationConfig
             };
 
-            const directUrl = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${encodeURIComponent(activeKey)}`;
-            const canTryVercelProxy = !activeKey && window.location.protocol.startsWith('http') && state.useVercelProxy !== false;
+            const directUrl = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const canTryVercelProxy = !apiKey && window.location.protocol.startsWith('http') && state.useVercelProxy !== false;
 
             let lastError = null;
             for (let attempt = 0; attempt <= retries; attempt++) {
@@ -1835,7 +1731,7 @@
                             const proxyResp = await fetch('/api/gemini', {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ model: activeModel, contents, generationConfig })
+                                body: JSON.stringify({ model: activeModel, quality: activeQuality, contents, generationConfig })
                             });
                             if (proxyResp.status === 404 || proxyResp.status === 405) {
                                 state.useVercelProxy = false;
@@ -2422,38 +2318,19 @@ Output ONLY the final photorealistic image.`;
             el.cancelCameraBtn.addEventListener('click', closeCamera);
             el.capturePhotoBtn.addEventListener('click', capturePhoto);
 
-            // API Key modal
+            // Quality Settings modal
             updateApiKeyBadge();
             el.openApiKeyBtn.addEventListener('click', openApiKeyModal);
             el.closeApiKeyBtn.addEventListener('click', closeApiKeyModal);
             el.cancelApiKeyBtn.addEventListener('click', closeApiKeyModal);
-            el.toggleApiKeyVisibility.addEventListener('click', () => {
-                const isHidden = el.apiKeyInput.type === 'password';
-                el.apiKeyInput.type = isHidden ? 'text' : 'password';
-                el.toggleApiKeyVisibility.textContent = isHidden ? 'Hide' : 'Show';
-            });
-            el.clearApiKeyBtn.addEventListener('click', () => {
-                try { localStorage.removeItem(API_KEY_STORAGE_KEY); } catch (_) {}
-                el.apiKeyInput.value = '';
-                updateApiKeyBadge();
-                closeApiKeyModal();
-                showToast('Custom API key removed.', 'info');
-            });
             el.apiKeyForm.addEventListener('submit', (e) => {
                 e.preventDefault();
-                const val = el.apiKeyInput.value.trim();
                 const chosenModel = el.modelSelect.value;
                 const chosenQuality = el.qualitySelect.value;
                 try {
                     localStorage.setItem(MODEL_STORAGE_KEY, chosenModel);
                     localStorage.setItem(QUALITY_STORAGE_KEY, chosenQuality);
-                    if (val) {
-                        localStorage.setItem(API_KEY_STORAGE_KEY, val);
-                        showToast(`Saved! Using ${chosenModel === 'gemini-3-pro-image' ? '3 Pro' : '3.1 Flash'} at ${chosenQuality}.`, 'success');
-                    } else {
-                        localStorage.removeItem(API_KEY_STORAGE_KEY);
-                        showToast('Settings saved (using default preview key).', 'info');
-                    }
+                    showToast(`Quality updated: ${chosenModel === 'gemini-3-pro-image' ? '3 Pro' : '3.1 Flash'} at ${chosenQuality}.`, 'success');
                 } catch (_) {
                     showToast('Could not save settings to local storage.', 'error');
                 }
@@ -2539,9 +2416,26 @@ Output ONLY the final photorealistic image.`;
 
         let db = null;
         let currentUser = null;
+        let useVercelTrafficApi = false;
         let latestVisitors = [];
+
+        function getBrowserVisitorId() {
+            const key = 'fitcheck_anon_visitor_id';
+            try {
+                let id = localStorage.getItem(key);
+                if (!id) {
+                    id = (crypto && crypto.randomUUID) ? crypto.randomUUID() : `v_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+                    localStorage.setItem(key, id);
+                }
+                return id;
+            } catch (_) {
+                return `v_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+            }
+        }
+
+        const browserVisitorId = getBrowserVisitorId();
         const localFallbackVisitor = {
-            userId: 'local-session',
+            userId: browserVisitorId,
             firstSeen: new Date().toISOString(),
             lastSeen: new Date().toISOString(),
             visits: 1,
@@ -2550,6 +2444,23 @@ Output ONLY the final photorealistic image.`;
             refines: 0,
             device: window.innerWidth < 768 ? 'Mobile' : 'Desktop'
         };
+
+        async function sendVercelTrafficEvent(action, amount = 1) {
+            const resp = await fetch('/api/traffic', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action,
+                    amount,
+                    visitorId: browserVisitorId,
+                    device: window.innerWidth < 768 ? 'Mobile' : 'Desktop'
+                })
+            });
+            if (!resp.ok) {
+                throw new Error(`Traffic API error (${resp.status})`);
+            }
+            return resp.json();
+        }
 
         function openTrafficModal() {
             trafficEls.modal.classList.remove('hidden');
@@ -2667,7 +2578,20 @@ Output ONLY the final photorealistic image.`;
         window.trackTrafficEvent = async function(type, amount = 1) {
             const nowIso = new Date().toISOString();
 
-            // Update local fallback in case cloud config is unavailable (e.g., offline local file)
+            // 1. Vercel Shared Traffic API (cross-browser / cross-device)
+            if (useVercelTrafficApi) {
+                try {
+                    const data = await sendVercelTrafficEvent(type, amount);
+                    if (Array.isArray(data?.visitors)) {
+                        renderTrafficStats(data.visitors);
+                    }
+                } catch (err) {
+                    console.error('Vercel traffic event error:', err);
+                }
+                return;
+            }
+
+            // 2. Local fallback if no cloud backend is configured
             if (!db || !currentUser) {
                 if (type === 'tryOn') localFallbackVisitor.tryOns += amount;
                 if (type === 'poses') localFallbackVisitor.poses += amount;
@@ -2677,6 +2601,7 @@ Output ONLY the final photorealistic image.`;
                 return;
             }
 
+            // 3. Preview cloud database
             try {
                 const visitorRef = doc(db, 'artifacts', appId, 'public', 'data', 'traffic_visitors', currentUser.uid);
                 const updates = { lastSeen: nowIso };
@@ -2699,7 +2624,21 @@ Output ONLY the final photorealistic image.`;
             renderTrafficStats([localFallbackVisitor]);
 
             if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                trafficEls.syncStatus.textContent = 'Session-only mode (open in hosted preview for cross-user cloud tracking)';
+                // On Vercel, connect to /api/traffic for real cross-browser tracking
+                if (window.location.protocol.startsWith('http')) {
+                    try {
+                        const data = await sendVercelTrafficEvent('visit', 1);
+                        if (Array.isArray(data?.visitors)) {
+                            useVercelTrafficApi = true;
+                            renderTrafficStats(data.visitors);
+                            trafficEls.syncStatus.textContent = 'Live cross-browser tracking active';
+                            return;
+                        }
+                    } catch (_) {
+                        // /api/traffic not configured yet; fall back cleanly
+                    }
+                }
+                trafficEls.syncStatus.textContent = 'Session-only mode — add api/traffic.js + Vercel Redis for cross-browser tracking';
                 return;
             }
 
@@ -2709,7 +2648,6 @@ Output ONLY the final photorealistic image.`;
                 const auth = getAuth(app);
                 db = getFirestore(app);
 
-                // RULE 3: Authenticate silently before any database operations
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
@@ -2743,7 +2681,6 @@ Output ONLY the final photorealistic image.`;
                     });
                 }
 
-                // Subscribe to live cross-user traffic records (RULE 1 & RULE 2 compliant)
                 const visitorsCol = collection(db, 'artifacts', appId, 'public', 'data', 'traffic_visitors');
                 onSnapshot(
                     visitorsCol,
