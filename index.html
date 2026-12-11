@@ -65,6 +65,625 @@
             -webkit-user-select: none;
             touch-action: pan-y;
         }
+
+        /* ==========================================================================
+FitCheck AI — Complete Responsive Stylesheet
+Link in your HTML : 
+========================================================================== */
+
+:root {
+/* Studio Neutral Palette */
+--studio-50: #fafafa;
+--studio-100: #f4f4f5;
+--studio-200: #e4e4e7;
+--studio-300: #d4d4d8;
+--studio-400: #a1a1aa;
+--studio-500: #71717a;
+--studio-600: #52525b;
+--studio-700: #3f3f46;
+--studio-800: #27272a;
+--studio-900: #18181b;
+
+/* Accent & Status Colors */
+--accent-emerald: #10b981;
+--accent-emerald-dark: #059669;
+--accent-rose: #f43f5e;
+--surface-white: #ffffff;
+
+/* Typography */
+--font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+--font-serif: 'Playfair Display', Georgia, Cambria, serif;
+
+/* Radii & Shadows */
+--radius-md: 0.75rem;
+--radius-lg: 1rem;
+--radius-xl: 1.5rem;
+--shadow-2xs: 0 1px 1px rgba(0, 0, 0, 0.04);
+--shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+--shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.06);
+--shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+--shadow-2xl: 0 24px 48px rgba(0, 0, 0, 0.22);
+
+
+}
+
+/* --------------------------------------------------------------------------
+
+Base Reset & Mobile Safe-Area Support
+-------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+box-sizing: border-box;
+}
+
+html,
+body {
+margin: 0;
+padding: 0;
+min-height: 100%;
+font-family: var(--font-sans);
+background-color: var(--studio-50);
+color: var(--studio-900);
+-webkit-font-smoothing: antialiased;
+-webkit-tap-highlight-color: transparent;
+overflow-x: clip;
+}
+
+body {
+display: flex;
+flex-direction: column;
+min-height: 100dvh;
+}
+
+img,
+video,
+canvas,
+svg {
+display: block;
+max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+font-family: inherit;
+}
+
+/* Custom Subtle Scrollbars */
+::-webkit-scrollbar {
+width: 6px;
+height: 6px;
+}
+
+::-webkit-scrollbar-track {
+background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+background: var(--studio-300);
+border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+background: var(--studio-400);
+}
+
+/* --------------------------------------------------------------------------
+2. Utility Helpers
+-------------------------------------------------------------------------- */
+.hidden {
+display: none !important;
+}
+
+.select-none-all {
+user-select: none;
+-webkit-user-select: none;
+touch-action: none;
+}
+
+.shadow-2xs {
+box-shadow: var(--shadow-2xs);
+}
+
+.shadow-xs {
+box-shadow: var(--shadow-xs);
+}
+
+.backdrop-blur-xs {
+backdrop-filter: blur(4px);
+-webkit-backdrop-filter: blur(4px);
+}
+
+.font-serif {
+font-family: var(--font-serif);
+}
+
+/* --------------------------------------------------------------------------
+3. Sticky Header Navigation (Responsive Mobile -> Desktop)
+-------------------------------------------------------------------------- */
+header {
+position: sticky;
+top: 0;
+z-index: 30;
+padding-top: env(safe-area-inset-top, 0px);
+background-color: rgba(255, 255, 255, 0.88);
+backdrop-filter: blur(12px);
+-webkit-backdrop-filter: blur(12px);
+border-bottom: 1px solid rgba(228, 228, 231, 0.85);
+}
+
+.header-inner {
+max-width: 80rem;
+margin: 0 auto;
+padding: 0.5rem 0.625rem;
+min-height: 3.5rem;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 0.5rem;
+}
+
+.brand-group {
+display: flex;
+align-items: center;
+gap: 0.625rem;
+min-width: 0;
+}
+
+.brand-icon {
+width: 2rem;
+height: 2rem;
+border-radius: var(--radius-md);
+background-color: var(--studio-900);
+color: var(--surface-white);
+display: flex;
+align-items: center;
+justify-content: center;
+flex-shrink: 0;
+box-shadow: var(--shadow-sm);
+}
+
+.header-actions {
+display: flex;
+align-items: center;
+gap: 0.375rem;
+flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+4. Main Studio Workspace Grid
+-------------------------------------------------------------------------- */
+main {
+flex: 1;
+width: 100%;
+max-width: 80rem;
+margin: 0 auto;
+padding: 1rem 0.75rem max(1.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+.studio-grid {
+display: grid;
+grid-template-columns: 1fr;
+gap: 1rem;
+align-items: start;
+}
+
+.upload-grid {
+display: grid;
+grid-template-columns: 1fr;
+gap: 0.875rem;
+}
+
+/* Studio Card */
+.studio-card {
+background-color: var(--surface-white);
+border: 1px solid rgba(228, 228, 231, 0.85);
+border-radius: var(--radius-xl);
+box-shadow: var(--shadow-xs);
+padding: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+5. Upload Dropzones & Image Previews
+-------------------------------------------------------------------------- */
+.dropzone {
+position: relative;
+min-height: 195px;
+border: 2px dashed var(--studio-200);
+border-radius: var(--radius-lg);
+background-color: rgba(250, 250, 250, 0.75);
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+text-align: center;
+padding: 1rem;
+overflow: hidden;
+cursor: pointer;
+transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.dropzone:hover,
+.dropzone.drag-active {
+border-color: var(--studio-900);
+background-color: var(--studio-100);
+}
+
+.dropzone img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+border-radius: calc(var(--radius-lg) - 4px);
+}
+
+/* --------------------------------------------------------------------------
+6. Form Inputs, Selects & Buttons
+-------------------------------------------------------------------------- */
+
+input[type="text"],
+input[type="email"],
+select {
+    width: 100%;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--studio-200);
+    padding: 0.625rem 0.875rem;
+    font-size: 1rem;
+    color: var(--studio-900);
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+select:focus {
+border-color: var(--studio-900);
+box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.12);
+background-color: var(--surface-white);
+}
+
+.btn {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 0.45rem;
+min-height: 38px;
+padding: 0.5rem 0.875rem;
+border-radius: var(--radius-md);
+border: 1px solid transparent;
+font-size: 0.875rem;
+font-weight: 600;
+cursor: pointer;
+transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+}
+
+.btn:active {
+transform: scale(0.98);
+}
+
+.btn:disabled {
+opacity: 0.5;
+cursor: not-allowed;
+transform: none;
+}
+
+.btn-primary {
+background-color: var(--studio-900);
+color: var(--surface-white);
+}
+
+.btn-primary:hover:not(:disabled) {
+background-color: var(--studio-800);
+}
+
+.btn-secondary {
+background-color: var(--studio-100);
+color: var(--studio-800);
+}
+
+.btn-secondary:hover:not(:disabled) {
+background-color: var(--studio-200);
+}
+
+.quick-refine-chip {
+padding: 0.375rem 0.75rem;
+border-radius: 9999px;
+background-color: var(--surface-white);
+border: 1px solid var(--studio-200);
+font-size: 0.75rem;
+font-weight: 500;
+color: var(--studio-700);
+cursor: pointer;
+transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.quick-refine-chip:hover {
+border-color: var(--studio-400);
+background-color: var(--studio-50);
+}
+
+/* --------------------------------------------------------------------------
+7. Fitting Room Stage, Before/After Slider & Poses Gallery
+-------------------------------------------------------------------------- */
+.preview-viewport {
+position: relative;
+width: 100%;
+min-height: 300px;
+background-color: rgba(244, 244, 245, 0.75);
+display: flex;
+align-items: center;
+justify-content: center;
+overflow: hidden;
+}
+
+#result-image,
+#compare-container,
+#compare-after-img,
+#compare-before-img {
+max-width: 100%;
+max-height: 65dvh;
+object-fit: contain;
+border-radius: var(--radius-lg);
+}
+
+/* Before / After Comparison Slider */
+#compare-container {
+position: relative;
+display: inline-block;
+overflow: hidden;
+background-color: var(--surface-white);
+box-shadow: var(--shadow-md);
+cursor: ew-resize;
+touch-action: none;
+}
+
+#compare-before-wrap {
+position: absolute;
+inset: 0;
+overflow: hidden;
+pointer-events: none;
+}
+
+#compare-slider-line {
+position: absolute;
+top: 0;
+bottom: 0;
+width: 2px;
+background-color: var(--surface-white);
+box-shadow: 0 0 8px rgba(0, 0, 0, 0.45);
+pointer-events: none;
+}
+
+#compare-slider-handle {
+position: absolute;
+top: 50%;
+transform: translate(-50%, -50%);
+width: 36px;
+height: 36px;
+border-radius: 9999px;
+background-color: var(--surface-white);
+color: var(--studio-900);
+box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+display: flex;
+align-items: center;
+justify-content: center;
+}
+
+/* Multi-Pose Grid */
+.poses-grid {
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 0.75rem;
+width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+8. Pick Item 2.5x Magnifier & Target Pin
+-------------------------------------------------------------------------- */
+#pick-magnifier {
+position: absolute;
+width: 120px;
+height: 120px;
+border-radius: 9999px;
+border: 3px solid var(--surface-white);
+box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+pointer-events: none;
+overflow: hidden;
+background-repeat: no-repeat;
+z-index: 20;
+}
+
+.target-pin {
+position: absolute;
+width: 28px;
+height: 28px;
+transform: translate(-50%, -50%);
+border-radius: 9999px;
+border: 3px solid var(--accent-rose);
+background-color: rgba(244, 63, 94, 0.2);
+box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9);
+pointer-events: none;
+animation: pinPulse 1.6s infinite;
+}
+
+@keyframes pinPulse {
+0%, 100% { transform: translate(-50%, -50%) scale(1); }
+50% { transform: translate(-50%, -50%) scale(1.12); }
+}
+
+/* --------------------------------------------------------------------------
+9. Responsive Modals (Bottom-Sheet on Mobile, Centered on Desktop)
+-------------------------------------------------------------------------- */
+.modal-backdrop {
+position: fixed;
+inset: 0;
+z-index: 50;
+background-color: rgba(0, 0, 0, 0.75);
+backdrop-filter: blur(4px);
+-webkit-backdrop-filter: blur(4px);
+display: flex;
+align-items: flex-end;
+justify-content: center;
+padding: 0.625rem;
+}
+
+.modal-panel {
+width: 100%;
+max-width: 28rem;
+max-height: 90dvh;
+overflow-y: auto;
+background-color: var(--surface-white);
+border: 1px solid var(--studio-200);
+border-radius: var(--radius-xl);
+box-shadow: var(--shadow-2xl);
+padding: 1.25rem;
+}
+
+/* --------------------------------------------------------------------------
+10. Loading Spinner & Shimmer Animation
+-------------------------------------------------------------------------- */
+.spinner {
+width: 2.25rem;
+height: 2.25rem;
+border-radius: 9999px;
+border: 3px solid var(--studio-200);
+border-top-color: var(--studio-900);
+animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+to { transform: rotate(360deg); }
+}
+
+.shimmer {
+background: linear-gradient(90deg, #f4f4f5 25%, #e4e4e7 50%, #f4f4f5 75%);
+background-size: 200% 100%;
+animation: shimmerMove 1.4s infinite linear;
+}
+
+@keyframes shimmerMove {
+0% { background-position: 200% 0; }
+100% { background-position: -200% 0; }
+}
+
+/* Small Mobile */
+@media (max-width: 480px) {
+    main {
+        padding: 0.75rem;
+    }
+
+    .studio-card {
+        padding: 0.75rem;
+    }
+
+    .preview-viewport {
+        min-height: 260px;
+    }
+
+    .dropzone {
+        min-height: 170px;
+    }
+
+    .modal-panel {
+        max-height: 92dvh;
+        padding: 1rem;
+    }
+}
+
+/* Tablet */
+@media (min-width: 640px) and (max-width: 1023px) {
+    .studio-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .preview-viewport {
+        min-height: 400px;
+    }
+}
+
+/* Desktop */
+@media (min-width: 1024px) {
+    .preview-viewport {
+        min-height: clamp(400px, 55vh, 540px);
+    }
+}
+
+/* Mobile Landscape */
+@media (max-width: 767px) and (orientation: landscape) {
+    .modal-panel {
+        max-height: 85dvh;
+        overflow-y: auto;
+    }
+}
+
+/* Responsive Header */
+@media (max-width: 640px) {
+    .header-inner {
+        height: auto !important;
+        padding: 12px 16px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .header-inner > div:first-child {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .header-inner h1 {
+        font-size: 20px;
+        white-space: nowrap;
+    }
+
+    .header-inner > div:first-child p {
+        font-size: 10px;
+        white-space: nowrap;
+    }
+
+    .header-inner > div:last-child {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .header-inner > div:last-child button {
+        min-width: 0;
+        justify-content: center;
+        padding: 10px 5px;
+        font-size: 11px;
+    }
+
+    .header-inner > div:last-child button span {
+        white-space: nowrap;
+    }
+}
+
+/* Small Mobile */
+@media (max-width: 380px) {
+    .header-inner {
+        padding: 10px;
+    }
+
+    .header-inner > div:last-child {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    #open-traffic-btn {
+        display: none !important;
+    }
+}
+
+/* Smaller Mobile */
+@media (max-width: 380px) {
+    header > div > div:last-child button {
+        font-size: 11px;
+        padding: 9px 5px;
+    }
+}
+
+
     </style>
 </head>
 <body class="bg-studio-50 text-studio-900 font-sans antialiased min-h-screen flex flex-col selection:bg-studio-900 selection:text-white">
